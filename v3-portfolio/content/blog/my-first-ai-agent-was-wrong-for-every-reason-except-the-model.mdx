@@ -24,18 +24,12 @@ I built it over a few days with Claude as my pair. Claude drafted the docs, and 
 
 The surprise was where the bugs lived. Every time Mekiki gave a wrong answer, my first guess was that the model was dumb. Every time, the trace said otherwise.
 
-```ascii
- "best React form library?"
-            │
-            ▼
-   ┌─────────────────┐   tool_calls    ┌──────────────────┐
-   │   model call    │ ──────────────▶ │  run the tools   │
-   │  (gpt-4o-mini)  │ ◀────────────── │  npm registry    │
-   └────────┬────────┘   tool results  └──────────────────┘
-            │ no tool_calls
-            ▼
-     final answer: one pick, up to two alternatives
-```
+<GraphFlow title="ONE TURN OF THE LOOP">
+
+"best React form library?" → **model call (gpt-4o-mini)** → tool_calls → run the tools
+tool results → **model call again** → no tool_calls → final answer
+
+</GraphFlow>
 
 ## An Agent Is a Loop With Tools
 
@@ -127,22 +121,17 @@ for (const call of msg.tool_calls) {
 
 Each `await` inside the loop waits for one tool to finish before starting the next.
 
-```ascii
-before:  search 1 ████████
-         search 2         ████████
-         search 3                 ████████
-
-after:   search 1 ████████
-         search 2 ████████
-         search 3 ████████
-```
-
 Swapping in the `Promise.all` version from the loop above, with each result paired to its `tool_call_id` so order can't get mixed up, gave this on two runs that made the same calls:
 
-|               | Before | After  |
-| ------------- | ------ | ------ |
-| Time in tools | 6.3 s  | 2.3 s  |
-| Total run     | 14.0 s | 10.7 s |
+<GraphTable title="THREE SEARCHES, BEFORE AND AFTER">
+
+|  | Before | After |
+| :--- | ---: | ---: |
+| Searches in flight | 1 | 3 |
+| Time in tools | 6.3 s | 2.3 s |
+| Total run | 14.0 s | 10.7 s |
+
+</GraphTable>
 
 The answer didn't change, so no check on the output would have caught this. I only saw it because I was reading timestamps.
 
@@ -154,18 +143,13 @@ I ran the question five times. The main pick was right 5 of 5 times, and the alt
 
 So we flipped the order of work. The model knows from training what developers tend to choose, but its knowledge is stale. The tools know what's current, but they can't tell a choice from a dependency. Each one covers the other's gap.
 
-```ascii
-   model's memory                       npm registry
- "what developers choose"            "what's true today"
-          │                                   │
-          ▼                                   ▼
-   propose: formik,              verify: exists? deprecated?
-   react-hook-form,     ──────▶  last release? same repo
-   @tanstack/react-form          as another candidate?
-                                              │
-                                              ▼
-                                   pick from what survived
-```
+<GraphFlow title="FROM MODEL MEMORY TO REGISTRY CHECKS">
+
+Model memory → **propose candidates** → Formik, React Hook Form, TanStack React Form
+Candidates → **verify on npm** → existence, deprecation, last release, same repo as another candidate
+Verified candidates → **pick from what survived**
+
+</GraphFlow>
 
 The system prompt became numbered steps:
 
@@ -219,10 +203,14 @@ Before running anything, I wrote down predictions. `node-fetch` stops being the 
 
 ## The Fix That Backfired
 
+<GraphTable title="TUNING BEFORE AND AFTER">
+
 |        | Main picks | Alternatives | Traps  |
 | ------ | ---------- | ------------ | ------ |
 | Before | 5 of 9     | 14 of 18     | 2 of 9 |
 | After  | 9 of 9     | 8 of 18      | 3 of 9 |
+
+</GraphTable>
 
 Main picks became perfect. The alternatives fell by almost half, and `moment` got recommended in every run of the date question. The traces showed three separate causes.
 
@@ -298,19 +286,27 @@ Across 40 answers since, the appended table has been right every time. The model
 
 I predicted the numbers fix would leave the scores alone, since it only moved who writes the numbers. Instead, holdout alternatives rose from 8 of 18 to 12 of 16. That looked too good, so I ran the same prompt again with nothing changed:
 
+<GraphTable title="REPEATED RUNS WITH THE SAME PROMPT">
+
 |                    | Main   | Alternatives | Traps  |
 | ------------------ | ------ | ------------ | ------ |
 | First batch        | 8 of 8 | 12 of 16     | 3 of 8 |
 | Same prompt, again | 6 of 8 | 7 of 16      | 3 of 8 |
 
+</GraphTable>
+
 Each batch lost one run to an npm error, so both have 8. With no change at all, alternatives swung by 5. That swing is about as big as the rise I had credited to the fix, and as the drop I blamed on the freshness fix above. With 3 runs per question, I couldn't tell a real change from luck, in either direction.
 
 So each question now runs 10 times. This is the baseline future prompt changes get measured against:
+
+<GraphTable title="TUNING AND HOLDOUT RESULTS">
 
 |         | Main     | Alternatives | Traps   |
 | ------- | -------- | ------------ | ------- |
 | Tuning  | 9 of 10  | 13 of 20     | 3 of 10 |
 | Holdout | 24 of 30 | 37 of 60     | 7 of 30 |
+
+</GraphTable>
 
 Holdout alternatives come to 62%, right between the two 3-run batches (75% and 44%). `moment` came up in 5 of 10 date runs, where the post above has it in all of them. Two runs never mention it, and three call it legacy. Its registry data hasn't changed, so the model's own memory wins some of the time and loses some of the time.
 

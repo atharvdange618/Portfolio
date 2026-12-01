@@ -29,21 +29,14 @@ Every route so far gets data from two places: path segments (`params`, since Sli
 
 Pagination is the clearest example. `/users` showing page 2 versus page 3 is still the same route. You wouldn't define `/users/page2` and `/users/page3` as separate routes - what changed isn't which page you're on, it's the _view_ into the same list. Query strings exist for this. But a query string arrives as raw text - `?page=2` isn't a number sitting in the URL, it's the two characters `2`, nothing more. Code wants to write `page + 1`, not remember to `parseInt` it correctly at every single place it gets touched.
 
-```ascii
-Two Separate Translation Problems
+<GraphFlow title="TWO TRANSLATION PROBLEMS">
 
-Deserialization (URL -> typed object)          Serialization (typed object -> URL)
+"?page=2&filter=active" → parseSearchParams → **still strings** → validateSearch → typed object
+typed object → serializeSearchParams → **"?page=2&filter=active"**
 
-"?page=2&filter=active"                         { page: 2, filter: "active" }
-        |                                                |
-        v  parseSearchParams (syntax only)               v  serializeSearchParams
-{ page: "2", filter: "active" }                 "?page=2&filter=active"
-   still strings, both of them                   undefined/null values dropped
-        |                                        (this is how deleting a key works)
-        v  validateSearch (route-specific)
-{ page: 2, filter: "active" }
-   page is now really a number
-```
+</GraphFlow>
+
+The first lane only fixes syntax; `validateSearch` is what makes `page` a real number. The second lane drops `undefined` and `null` values, which is how deleting a key works.
 
 `parseSearchParams` only understands query-string _syntax_ - it has no idea what any value is supposed to mean. That's `validateSearch`'s job, and it's route-specific:
 
@@ -117,16 +110,14 @@ The `undefined`/`null` skip does more work than it looks like - it's what makes 
 
 Here's the part worth being honest about, because it's a real correctness bug, not a new feature. `runLoaders`'s caching check, `hasChanged`, only ever compared `routeId` and `params`:
 
-```ascii
-Before the fix
+<GraphTimeline title="BEFORE THE SEARCH PARAM FIX">
 
-Navigate /users?page=1  ->  /users?page=2
+- 01: Navigate from `/users?page=1` to `/users?page=2`
+- 02: Both `routeId` values are `"/users"`, and both `params` objects are empty
+- 03: `hasChanged` returns false, so the router skips the loader
+- 04: **Page 1's cached data renders under the page 2 URL**
 
-routeId:  "/users"  ===  "/users"        same
-params:   {}        ===  {}              same
-hasChanged returns FALSE - loader skipped
-Page 1's cached data renders under a URL that says page 2
-```
+</GraphTimeline>
 
 Nothing depended on anything outside `routeId`/`params` for its data until search became real. The moment a loader could reasonably read `ctx.search.page`, the gap turned from theoretical into an active bug. One line closes it:
 
@@ -177,37 +168,20 @@ navigate(to: string, options?: NavigateOptions): void {
 
 Nobody passing a `search` option means `navigate` behaves exactly as it always has - the early return keeps every previous call site in the codebase working unchanged. The function form of `search` exists because "increment the page" needs to know the current page, and having the router hand you `prev` is more reliable than trusting the caller tracked it correctly themselves. `searchMode` defaults to `"merge"` - patch specific keys, leave the rest of the URL's search params alone - deliberately named to avoid colliding conceptually with `history.replace()`, which is a completely unrelated concept.
 
-```ascii
-Clicking "Next" on /users?page=1
+<GraphTimeline title="CLICKING NEXT ON /users?page=1">
 
-router.navigate('/users', {
-  search: prev => ({ ...prev, page: Number(prev.page) + 1 })
-})
-        |
-        v
-baseSearch = parseSearchParams(current URL's search) -> { page: "1" }
-        |
-        v
-patch = search fn called with baseSearch -> { page: 2 }
-        |
-        v
-finalSearch = { ...baseSearch, ...patch } -> { page: 2 }   (merge mode)
-        |
-        v
-history.push('/users' + serializeSearchParams({ page: 2 }))
-        |
-        v
-'/users?page=2' pushed - pushState fires, notify() called (Slice 1's mechanism)
-        |
-        v
-matchTree finds /users, applySearch validates { page: '2' } -> { page: 2 }
-        |
-        v
-hasChanged: routeId same, params same, rawSearch DIFFERENT -> loader re-runs
-        |
-        v
-fetchUsersPage(2) - a real fetch, not the stale page-1 cache
-```
+- 01: Click "Next" on `/users?page=1`
+- 02: `router.navigate('/users', { search: prev => ... })`
+- 03: `baseSearch` = `parseSearchParams` on the current URL → `{ page: "1" }`
+- 04: `patch` = the search function run against `baseSearch` → `{ page: 2 }`
+- 05: `finalSearch` = `{ ...baseSearch, ...patch }` → `{ page: 2 }`
+- 06: `history.push('/users' + serializeSearchParams(finalSearch))`
+- 07: `/users?page=2` pushed, `pushState` fires, `notify()` runs
+- 08: `matchTree` finds `/users`, `applySearch` validates → `{ page: 2 }`
+- 09: `hasChanged` sees `rawSearch` differ, so the loader re-runs
+- 10: **`fetchUsersPage(2)` fetches page 2, not the stale page-1 cache**
+
+</GraphTimeline>
 
 Every step in that chain is either code that already existed doing exactly what it always did, or this slice's small addition slotting into an existing seam. Nothing needed a parallel system, the same theme as Slice 6's prefetch reusing the loader pipeline instead of duplicating it.
 
@@ -234,15 +208,14 @@ if (!hasChanged(prev, match) && !prev!.error && !match.error) {
 
 `{ ...match, ... }` always allocates. `hasChanged` correctly identifies "skip the refetch" - a genuine correctness win - but it doesn't save an object _identity_. Every element of `resolvedMatches` ends up freshly allocated on every navigation, changed or not, which means `useSyncExternalStore`'s snapshot comparison always sees a new reference and re-renders every hook subscribed via `useRouterState()`, even for a layout whose data never actually changed.
 
-```ascii
-Object identity, before and after
+<GraphTable title="MATCH OBJECT IDENTITY">
 
-Before:  navigate() -> spread creates new object -> resolvedMatches[i] !== previousMatches[i]
-         always, even when routeId/params/search are all identical
+| | Before | After |
+| :--- | :--- | :--- |
+| `navigate()` | Spreads the prior match into a new object | Returns `prev!` directly when nothing meaningfully changed |
+| Identity | `resolvedMatches[i] !== previousMatches[i]` even when route ID, params, and search are identical | `resolvedMatches[i] === previousMatches[i]` when those values are unchanged |
 
-After:   navigate() -> return prev! directly -> resolvedMatches[i] === previousMatches[i]
-         when nothing meaningfully changed
-```
+</GraphTable>
 
 The fix, after sitting with this for a bit, turned out to be one line:
 
@@ -269,19 +242,32 @@ The insight the whole slice rests on: the folder structure already contains almo
 
 One relationship existed only in `main.tsx`'s hand-written array and nowhere on disk: `_auth.tsx` wrapping `dashboard.tsx`. A folder-driven script has no way to infer a relationship that was only ever expressed in code.
 
-```ascii
-Before (relationship only in main.tsx)     After (relationship on disk)
+<GraphTree title="BEFORE THE ROUTES REORG">
 
-routes/                                     routes/
-  _auth.tsx                                   _auth.tsx
-  dashboard.tsx      <- siblings              _auth/
-  dashboard/                                    dashboard.tsx   <- nested
-    index.tsx                                   dashboard/
-    analytics.tsx                                 index.tsx
-  files/                                          analytics.tsx
-    $wildcard.tsx    <- wrong convention        files/
-                                                   $.tsx         <- renamed
-```
+- `routes/`
+  - `_auth.tsx`
+  - `dashboard.tsx` sits beside `_auth.tsx`, so `main.tsx` defines the relationship
+  - `dashboard/`
+    - `index.tsx`
+    - `analytics.tsx`
+  - `files/`
+    - `$wildcard.tsx` uses the old name
+
+</GraphTree>
+
+<GraphTree title="AFTER THE ROUTES REORG">
+
+- `routes/`
+  - `_auth.tsx`
+  - `_auth/`
+    - `dashboard.tsx` now nests under `_auth`
+    - `dashboard/`
+      - `index.tsx`
+      - `analytics.tsx`
+  - `files/`
+    - `$.tsx` uses the wildcard convention
+
+</GraphTree>
 
 Two mechanical changes: nest `dashboard.tsx` and `dashboard/` inside a new `_auth/` folder, so the layout relationship is expressed the same way `dashboard.tsx` + `dashboard/` already demonstrates one level down. And rename `$wildcard.tsx` to `$.tsx` - the file's own code already reads a param literally keyed `"*"`, so `$wildcard` would have produced a dynamic param named `wildcard`, not the actual wildcard segment the route needs.
 
@@ -307,6 +293,8 @@ function inspectRouteFile(filePath: string): RouteFileExports {
 
 ## Filename Rules That Barely Need Translating
 
+<GraphTable title="FILENAME RULES">
+
 | Filename      | Meaning                                                  |
 | ------------- | -------------------------------------------------------- |
 | `__root.tsx`  | Root layout, handled as a singleton, wraps everything    |
@@ -315,22 +303,21 @@ function inspectRouteFile(filePath: string): RouteFileExports {
 | `$.tsx`       | Wildcard `*`                                             |
 | anything else | Static segment, or `$id`-style dynamic segment unchanged |
 
+</GraphTable>
+
 The elegant part: for both dynamic segments and layout routes, the filename convention and `matchTree`'s own pattern syntax are _already identical_. `$id` in a filename is exactly the string `matchRoute` already knows how to compile. `startsWith("_")` in the filename detector is the literal same check `isLayoutRoute` makes at runtime. Almost nothing needs translating - the one genuine exception is `$.tsx` to `*`, since a bare `$` alone isn't a valid param name.
 
 ## Two Kinds of Folder, Two Different Behaviors
 
-```ascii
-Owned folder (layout relationship)       Bare namespace folder (no owner)
+<GraphTable title="OWNED FOLDERS AND BARE NAMESPACES">
 
-dashboard.tsx                             errors/
-dashboard/                                  loader-fail.tsx
-  index.tsx      <- these nest UNDER        render-fail.tsx
-  analytics.tsx     dashboard.tsx as
-                     its children           no errors.tsx exists anywhere
-dashboard.tsx becomes a layout node        contents splice directly into
-wrapping its folder's contents             the parent array - no extra
-                                             layout node created
-```
+| | Owned layout folder | Bare namespace folder |
+| :--- | :--- | :--- |
+| Example | `dashboard.tsx` beside `dashboard/` | `errors/` with no `errors.tsx` |
+| Files inside | `index.tsx` and `analytics.tsx` | `loader-fail.tsx` and `render-fail.tsx` |
+| Generated tree | `dashboard.tsx` becomes a layout node and owns both children | The routes go straight into the parent array, with no extra layout node |
+
+</GraphTable>
 
 A file paired with a same-named directory owns that directory's contents as children - `dashboard.tsx` + `dashboard/` is the same relationship `_auth.tsx` + `_auth/` demonstrates for a pathless layout. A directory with _no_ matching file - `errors/`, `showcase/`, `user/` - is pure namespacing. Its contents get spliced directly into the parent's route array, contributing only their own path segment, with nothing rendering just because a URL happened to pass through that folder.
 

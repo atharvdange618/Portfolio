@@ -6,6 +6,14 @@ import { Callout } from "./Callout";
 import { StatusBadge } from "./StatusBadge";
 import { StackTag } from "./StackTag";
 import { TerminalLabel } from "./TerminalLabel";
+import { GraphCheck } from "@/components/graph-check";
+import { GraphCompare } from "@/components/graph-compare";
+import { GraphDiff } from "@/components/graph-diff";
+import { GraphFlow } from "@/components/graph-flow";
+import { GraphSpec } from "@/components/graph-spec";
+import { GraphTable } from "@/components/graph-table";
+import { GraphTimeline } from "@/components/graph-timeline";
+import { GraphTree } from "@/components/graph-tree";
 import Link from "next/link";
 import React from "react";
 
@@ -77,6 +85,14 @@ const components = {
   StatusBadge,
   StackTag,
   TerminalLabel,
+  GraphCheck,
+  GraphCompare,
+  GraphDiff,
+  GraphFlow,
+  GraphSpec,
+  GraphTable,
+  GraphTimeline,
+  GraphTree,
   a: ({
     href,
     children,

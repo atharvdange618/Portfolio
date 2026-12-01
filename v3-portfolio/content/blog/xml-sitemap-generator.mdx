@@ -281,17 +281,34 @@ And then there was the one that made me laugh. Chromium was being launched to fe
 
 Every P0, P1, and P2 issue from all three audits was addressed before the public launch:
 
-- **Security**: SSRF protection with private IP blocklist, path traversal prevention, input validation, queue depth guard, maxPages hard cap.
-- **Crawling**: Hydration-aware CSR detection, worker pool replacing `Promise.all`, resource interception in Puppeteer, per-job cache isolation.
-- **Sitemap**: XML escaping, CDATA parsing, sitemap index chunking, `<lastmod>` extraction and propagation, HEAD-only URL verification, `.gz` sitemap filtering.
-- **Infrastructure**: Browser recycling with pending-creation tracking, job timeout, async gzip, error caps, crawl logs moved outside web root.
-- **Edge cases**: Redirect loop detection with hostname+path fingerprinting, Clerk auth handshake detection, Puppeteer sitemap fallback, minimum concurrency of 10 for sitemap processing.
+<GraphCheck title="SHIPPED">
+
+- [x] Security — SSRF protection with a private IP blocklist, path traversal prevention, input validation, queue depth guard, maxPages hard cap
+- [x] Crawling — hydration-aware CSR detection, worker pool replacing `Promise.all`, resource interception in Puppeteer, per-job cache isolation
+- [x] Sitemap — XML escaping, CDATA parsing, sitemap index chunking, `<lastmod>` extraction and propagation, HEAD-only URL verification, `.gz` filtering
+- [x] Infrastructure — browser recycling with pending-creation tracking, job timeout, async gzip, error caps, crawl logs moved outside the web root
+- [x] Edge cases — redirect loop detection with hostname+path fingerprinting, Clerk handshake detection, Puppeteer sitemap fallback, minimum concurrency of 10
+
+</GraphCheck>
 
 ## The Numbers
 
 On real production crawls against sites like `chaicode.com` (16 pages, 15s) and `freeapi.app` (2 pages, 3s), average crawl time across 9 sites was **5.1 seconds with zero errors**. Before the worker pool and CSR detection fixes, a mixed SSR/SPA site would hit 30-60 seconds on the Puppeteer path for every page.
 
-CSR detection accuracy went from roughly 50% (Next.js misclassified as CSR) to 95%+ with hydration-aware scoring. Puppeteer launches went from unbounded to pooled and recycled every 100 pages. Memory went from unbounded to roughly 400MB, PM2-monitored. XML validity went from broken (URLs with `&` produced invalid XML) to escaped. Sitemap protocol compliance went from roughly 60% to full spec compliance. Security posture went from no guards to SSRF protection, path traversal prevention, queue depth limits, and input validation.
+CSR detection accuracy went from roughly 50% (Next.js misclassified as CSR) to 95%+ with hydration-aware scoring. The rest moved the same direction:
+
+<GraphTable title="BEFORE AND AFTER">
+
+| Metric | Before | After |
+| :--- | :--- | :--- |
+| CSR detection | ~50%, Next.js read as CSR | 95%+, hydration-aware |
+| Puppeteer launches | unbounded | pooled, recycled every 100 pages |
+| Worker memory | unbounded | ~400MB, PM2-monitored |
+| XML validity | broken on `&` in a URL | escaped |
+| Protocol compliance | ~60% | full spec |
+| Security posture | no guards | SSRF, traversal, depth, input checks |
+
+</GraphTable>
 
 ## What I'd Do Differently
 

@@ -10,28 +10,21 @@ I use LLMs every day, but I had never worked out what happens between typing a p
 
 So I went through it one concept at a time until each one clicked, using [0xkato's "How LLMs Actually Work"](https://www.0xkato.xyz/how-llms-actually-work) as my map and checking each claim against the papers behind it. This post follows the order the pieces build on each other: tokens, embeddings, position, attention, many attention heads at once, the feed-forward network, the residual stream that holds it together, and the last step that turns a vector into the next word. Most of a model card is a list of settings on top of this same skeleton. Once the skeleton makes sense, the model cards start to make sense too.
 
-```ascii
-"the cat sat"
-      │
-      ▼
- [tokenize]      →  token IDs
-      │
-      ▼
- [embed]         →  one vector per token
-      │
-      ▼
- ┌──────────────────────────────────┐
- │  norm → attention (RoPE on Q, K) │   × N layers, each
- │  norm → feed-forward             │   sub-block adds its
- │  (each adds back to the stream)  │   output to the stream
- └──────────────────────────────────┘
-      │
-      ▼
- [final norm + unembed + softmax]  →  probability for every token
-      │
-      ▼
-    next token
-```
+<GraphFlow title="PROMPT TO NEXT TOKEN">
+
+"the cat sat" → **tokenize** → token IDs
+
+token IDs → **embed** → one vector per token
+
+one vector per token → **× N layers** → norm, attention (RoPE on Q, K), feed-forward
+
+residual stream → **final norm, unembed, softmax** → a probability for every token
+
+a probability for every token → **next token**
+
+</GraphFlow>
+
+Each sub-block inside those N layers adds its output back onto the stream rather than replacing it. That residual stream is the thing every layer reads from and writes to.
 
 ## Text Becomes Numbers Before Anything Else
 
@@ -156,4 +149,19 @@ The modern recipe built up over about five years. Pre-norm came with GPT-2 in 20
 
 By the standards of machine learning history, the transformer's spread is unusual. The field used to run separate specialized architectures for each domain, one for vision, another for audio, another for language. Transformers now handle all three. That could still change. State-space models like Mamba are a real alternative, especially for very long sequences, since their cost grows linearly with length instead of quadratically. Hybrids like Jamba already mix both kinds of layers. But any sequence model has to solve the same list of problems in some form: turning tokens into meaning, encoding order, mixing information across positions, processing what it gathered, keeping a deep stack trainable, and turning a final vector back into a prediction.
 
-Take a line like "32 layers, 32 query heads, 8 KV heads, RoPE, RMSNorm, SwiGLU, 8 experts with top-2 routing." That's Mixtral, and each item in it maps to a section of this post. The number I'd look at first is the 2, not the 8. All 8 experts exist and cost memory, but only 2 run per token, and that gap is the whole reason to use MoE.
+A model card line like Mixtral's decodes into the sections above:
+
+<GraphSpec title="MIXTRAL, DECODED">
+
+- Layers: 32
+- Query heads: 32
+- KV heads: 8 (grouped-query attention)
+- Position encoding: RoPE
+- Norm: RMSNorm
+- Activation: SwiGLU
+- Experts: 8
+- Active experts per token: **2**
+
+</GraphSpec>
+
+The number I'd look at first is the 2, not the 8. All 8 experts exist and cost memory, but only 2 run per token, and that gap is the whole reason to use MoE.

@@ -80,25 +80,14 @@ declare module "michi" {
 }
 ```
 
-```ascii
-No import crosses this line
+<GraphFlow title="NO IMPORT CROSSES THIS LINE">
 
-michi package                         your app
------------                           --------
-types.ts                              routeTree.gen.ts
-  interface RouteRegistry {}            declare module "michi" {
-                                          interface RouteRegistry {
-         \                                  routes: GeneratedRouteInfo
-          \                               }
-           \                            }
-            \                          /
-             v                        v
-        TypeScript merges both declarations into one,
-        because both name the same interface in the same module
+`michi/types.ts` → interface RouteRegistry → empty, inside the package
+`routeTree.gen.ts` → declare module "michi" → your app's real routes
+both declarations → **TypeScript merges them into one interface**
+`main.tsx` imports `routeTree` → **the merge happens** → package types see your routes
 
-main.tsx already imports routeTree to build the router,
-so the generated file is in the program, so the merge happens
-```
+</GraphFlow>
 
 Nothing imports anything across that gap. The `michi` package never sees your app's code. Your generated file never imports the package's internals beyond its public types. TypeScript merges the two `interface RouteRegistry` declarations because both blocks say they describe the same interface in the same module. Once `main.tsx` imports `routeTree` from `./routeTree.gen` (which it already does, to build the router), that file is part of the compilation, the merge happens, and every package type that reads `RouteRegistry["routes"]` resolves against your real routes.
 
@@ -162,16 +151,14 @@ The original version returned `[]` for an empty remaining string, not `[""]`. Th
 
 Every ordinary path is unaffected, because ordinary paths have at least one non-delimiter character somewhere. But the root path, `"/"`, is entirely delimiter. Trace it:
 
-```ascii
-Split<"/", "/">  with the buggy [] base case
+<GraphTimeline title="THE BUGGY SPLIT BASE CASE">
 
-"/" matches `${Head}${D}${Rest}`  ->  Head="", Rest=""
-  => ["", ...Split<"", "/">]
-       Split<"", "/">  hits the base case  ->  []   (buggy)
-  => [""]           one element
+- 01: `Split<"/", "/">` matches `${Head}${D}${Rest}` with `Head = ""` and `Rest = ""`
+- 02: The result starts as `["", ...Split<"", "/">]`
+- 03: `Split<"", "/">` returns `[]` in the buggy base case, so the result is `[""]`
+- 04: `"/".split("/")` actually returns `["", ""]`
 
-real "/".split("/")  ->  ["", ""]   two elements
-```
+</GraphTimeline>
 
 That one missing element seems trivial until it reaches `JoinSegments`, which reconstructs a string from the split pieces. Feed it one segment where there should be two and the root path doesn't round-trip back to `"/"`, it collapses to `""`. Every internal "go home" link in the demo app failed to compile as a direct result. Thirteen hand-written fixture routes across two test files, all passing, none of them happened to include a bare `"/"`. It took running codegen against the actual demo app, which has an index route at `/`, to surface it. Fixed by matching real `.split()` semantics exactly, with a regression test that names the failure so it can't quietly come back.
 
@@ -212,18 +199,14 @@ The object-form `navigate({ to: "/user/$id", params: { id } })` API from the des
 
 `matchTree` walks a route list in array order and returns the first branch that matches. That holds right up until two patterns can match the same URL. `/user/$id` matches `/user/settings` fine, with `id` set to `"settings"`.
 
-```ascii
-new Router([
-  { path: "/user/$id",      component: UserPage },
-  { path: "/user/settings", component: SettingsPage },
-])
+<GraphTimeline title="WHEN THE PARAM ROUTE WINS FIRST">
 
-navigate("/user/settings")
-  -> matchTree tries "/user/$id" first
-  -> "/user/settings" matches it, id = "settings"
-  -> returns UserPage
-  -> SettingsPage never renders
-```
+- 01: Register `/user/$id` for `UserPage` before `/user/settings` for `SettingsPage`
+- 02: Navigate to `/user/settings`
+- 03: `matchTree` tries `/user/$id` first and matches with `id = "settings"`
+- 04: **`UserPage` renders. `SettingsPage` never gets tried.**
+
+</GraphTimeline>
 
 This ambiguity has technically existed since Slice 2, when dynamic params arrived. It never bit anyone because Slice 8's codegen sorts each sibling group static-before-dynamic-before-wildcard before it writes `routeTree.gen.ts`. Two problems with leaning on that. It only runs when you run codegen, so every hand-built tree (all the matcher tests, `main.tsx` before Slice 8) gets nothing. And it's a three-bucket sort with an alphabetical tiebreak, not a real score, so it can't reason about path depth.
 
@@ -285,19 +268,19 @@ React Router and TanStack Router both flatten the entire route config into one f
 
 Michi stores the absolute path on every node, `/settings/billing`, not `billing`. And `matchTree` only recurses into a child group once the parent is confirmed to be on the path. So the patterns that can compete for a given URL are, in practice, siblings inside one group.
 
-```ascii
-/blog/archive is a sibling of /blog, which owns /blog/$slug
+`/blog/archive` is a sibling of `/blog`, which owns `/blog/$slug`. Score each route on its own and the group sorts itself:
 
-__root > [
-  { path: "/blog",         children: [ { path: "/blog/$slug" } ] },   score 10
-  { path: "/blog/archive" },                                          score 20
-]
+<GraphTable title="SCORES FOR /blog/archive">
 
-navigate("/blog/archive")
-  -> sort puts "/blog/archive" (20) ahead of "/blog" (10)
-  -> "/blog/archive" matches first
-  -> "/blog/$slug" is never reached
-```
+| Route | Segments | Score |
+| :--- | :--- | ---: |
+| `/blog` | static | 10 |
+| `/blog/$slug` | static + dynamic | 13 |
+| `/blog/archive` | static + static | 20 |
+
+</GraphTable>
+
+The sort puts `/blog/archive` (20) ahead of `/blog` (10), so `/blog/archive` matches first and `/blog/$slug` is never reached.
 
 Scoring each route by its own absolute path and sorting each group is enough, and the recursion applies it everywhere. Same result if both `/blog/archive` and `/blog/$slug` were children of one `/blog` layout: still a single sibling group, `archive` at 20 ahead of `$slug` at 13.
 
@@ -305,18 +288,14 @@ Scoring each route by its own absolute path and sorting each group is enough, an
 
 There is a case sibling-level scoring cannot resolve, and it's worth stating plainly rather than pretending the slice is airtight. If a greedy `$param` or `*` lives deep inside a sibling group that gets visited first, it can swallow a URL meant for a more specific route under a later sibling, but only when the earlier group's parent outscored the correct route's parent.
 
-```ascii
-__root > [
-  { path: "/x",  children: [ { path: "/x/$y/$z" } ] },
-  { path: "/$a", children: [ { path: "/$a/b/c"  } ] },
-]
+<GraphTimeline title="FALLING THROUGH TO THE NEXT SUBTREE">
 
-navigate("/foo/b/c")   only "/$a/b/c" can match it
-  -> "/x" (10) sorts before "/$a" (3), tried first
-  -> "/x" subtree has nothing for "/foo/b/c"
-  -> matchTree continues to the next sibling
-  -> "/$a/b/c" matches   (an empty subtree just falls through, no harm)
-```
+- 01: `__root` has two children: `/x` owns `/x/$y/$z` and `/$a` owns `/$a/b/c`
+- 02: For `/foo/b/c`, `matchTree` tries the `/x` subtree first because its score is 10 and `/$a` scores 3
+- 03: No route in the `/x` subtree matches
+- 04: `matchTree` continues to the next sibling and **`/$a/b/c` matches**
+
+</GraphTimeline>
 
 That example is fine, because "this subtree has no match" simply falls through to the next sibling. The real failure needs a greedy pattern inside the earlier, higher-scored subtree that actively mis-matches a URL intended for a lower-scored sibling's more specific route. It's constructible, but you have to build it on purpose, and no realistic app layout produces it.
 

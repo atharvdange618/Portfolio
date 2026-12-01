@@ -18,30 +18,15 @@ Both slices share something in common with everything built so far: neither intr
 
 Here's the failure mode before this slice. A loader throws:
 
-```ascii
-Before Error Boundaries
+<GraphTimeline title="BEFORE ERROR BOUNDARIES">
 
-loader() throws
-        |
-        v
-Promise.all rejects (one bad apple spoils the batch)
-        |
-        v
-runLoaders() rejects
-        |
-        v
-commitNavigation's catch block fires
-        |
-        v
-ENTIRE RouterState set to status: 'error'
-        |
-        v
-RouterProvider renders <NotFound />
-        |
-        v
-Root layout gone. Nav gone. Footer gone.
-Everything gone, because of one broken route.
-```
+- 01: `loader()` throws
+- 02: `Promise.all` rejects, so `runLoaders()` rejects
+- 03: `commitNavigation` catches the rejection and sets the whole router to `status: 'error'`
+- 04: `RouterProvider` renders `<NotFound />`
+- 05: **The root layout, nav, and footer disappear because one route failed**
+
+</GraphTimeline>
 
 `Promise.all` has a specific behavior worth being precise about: if any promise in the array rejects, the whole call rejects immediately, regardless of whether the other promises would have succeeded. One failing loader in a batch of five takes the other four down with it, even though nothing was wrong with them.
 
@@ -53,32 +38,17 @@ The fix requires recognizing these are two different failures, not one.
 
 A loader error happens asynchronously, before any component exists. A render error happens synchronously, while React is in the middle of calling a component function.
 
-```ascii
-Loader error timeline                  Render error timeline
+<GraphTable title="TWO CHANNELS, ONE BOUNDARY">
 
-navigate() called                      navigate() called
-        |                                       |
-        v                                       v
-matchTree() finds the route            matchTree() finds the route
-        |                                       |
-        v                                       v
-runLoaders() fires                     runLoaders() succeeds (or no loader)
-        |                                       |
-        v                                       v
-loader() throws HERE                   React calls Component() as a function
-        |                                       |
-        v                                       v
-caught in loader.ts try/catch          function body throws HERE
-        |                                       |
-        v                                       v
-attached to match.error                React's renderer intercepts it
-        |                                       |
-        v                                       v
-component never called                 getDerivedStateFromError fires
-        |                                       |
-        v                                       v
-error UI renders from a prop           error UI renders from state
-```
+|  | Loader error | Render error |
+| :--- | :--- | :--- |
+| Happens | async, before any component exists | sync, while React calls the component |
+| Fires inside | `await loader()` | the component function body |
+| Caught by | `try/catch` in `loader.ts` | `getDerivedStateFromError` |
+| Lands in | `match.error` | boundary state |
+| Error UI reads | a prop | state |
+
+</GraphTable>
 
 Because these happen at structurally different moments, they need two different catching mechanisms. A `try/catch` around `await loader()` can only ever catch the first kind: it has no visibility into what happens later when React calls the actual component. A React error boundary can only catch the second kind: it explicitly does not catch errors inside async functions or event handlers, by design.
 
@@ -175,17 +145,19 @@ export function Outlet({
 
 Every `<Outlet />` in the tree gets its own independent boundary, because every `<Outlet />` renders its own call to this function. Picture the tree shape for `/settings/profile`, where the profile page throws:
 
-```ascii
-RouterProvider
-  RouteErrorBoundary (wraps __root)          <- no error, untouched
-    RootLayout (nav + footer)
-      Outlet
-        RouteErrorBoundary (wraps /settings)  <- no error, untouched
-          SettingsLayout (sidebar)
-            Outlet
-              RouteErrorBoundary (wraps profile) <- CATCHES HERE
-                ProfilePage -> throws
-```
+<GraphTree title="WHO CATCHES IT">
+
+- RouterProvider
+  - RouteErrorBoundary — wraps `__root`
+    - RootLayout — nav + footer
+      - Outlet
+        - RouteErrorBoundary — wraps /settings
+          - SettingsLayout — sidebar
+            - Outlet
+              - **RouteErrorBoundary** — wraps /settings/profile
+                - ProfilePage — throws
+
+</GraphTree>
 
 React's algorithm walks up the tree looking for the nearest ancestor that's an error boundary, and stops at the first one it finds. The `/settings/profile` boundary catches it two levels below `RootLayout`, which means `RootLayout`'s nav never re-renders because of this failure. React doesn't walk past the boundary that already handled it.
 
@@ -224,20 +196,12 @@ if (!hasChanged(prev, match) && !prev!.error) {
 
 Error boundaries are about containing failure. Prefetch is about a different question: by the time someone clicks, how much of the work is already finished?
 
-```ascii
-Without prefetch
+<GraphFlow title="WITHOUT PREFETCH">
 
-User clicks
-        |
-        v
-router.navigate() -> history.push() -> handleLocationChange
-        |
-        v
-runLoaders() called - fetch starts HERE, after the click
-        |
-        v
-User waits for the full round trip, every time
-```
+Click → `router.navigate()` → `history.push()` → `handleLocationChange`
+`handleLocationChange` → `runLoaders()` → **fetch starts after the click** → full round-trip wait
+
+</GraphFlow>
 
 The fetch and the user's wait are racing, and the fetch always starts after the click. That means the user experiences the full network latency as a delay, no matter how predictable their navigation was: clicking the same nav link they always click, going to a page they visit ten times a day.
 
@@ -340,15 +304,15 @@ onMouseLeave={(e) => {
 
 `mouseenter` doesn't fetch immediately: it starts a 50ms timer. `mouseleave` cancels it if the cursor leaves first. A cursor sweeping past a link on its way somewhere else typically spends a handful of milliseconds over it, nowhere close to 50ms, so it never trips the fetch. A deliberate pause easily clears the threshold.
 
-```ascii
-Fast sweep across the link           Deliberate hover-then-click
+<GraphTable title="A QUICK SWEEP VS. A DELIBERATE HOVER">
 
-mouseenter                            mouseenter
-   |  (8ms later)                        |  (50ms passes, timer fires)
-mouseleave -> timer cancelled         router.prefetch() called
-No fetch happens                         |  (user clicks 400ms later)
-                                       click -> cache already has the answer
-```
+| Event | Quick sweep | Deliberate hover |
+| :--- | :--- | :--- |
+| `mouseenter` | Starts timer | Starts timer |
+| Before the click | `mouseleave` after 8ms cancels the timer | Timer fires after 50ms and calls `router.prefetch()` |
+| Result | No fetch | When the user clicks 400ms later, the cache already has the answer |
+
+</GraphTable>
 
 One boundary worth being precise about: once the timer fires and the fetch actually starts, `mouseleave` has no power to stop it anymore. There's no cancellation of an in-flight request here. That would need `AbortController` plumbed through the entire loader pipeline for a case that isn't expensive to just let finish. A successful-but-abandoned prefetch sits in the cache and expires naturally via the TTL. A failed one is immediately invalidated by the `rejected` flag, so it never blocks a subsequent navigation from retrying the loader fresh.
 
@@ -384,44 +348,17 @@ const key = pathname + search;
 
 Hover the link, wait past the debounce, then click:
 
-```ascii
-mouseenter fires
-        |
-        v
-hoverTimer starts (50ms)
-        |
-        v
-50ms passes without mouseleave
-        |
-        v
-router.prefetch('/user/atharv') called
-        |
-        v
-matchTree + runLoaders fire - fetchUser('atharv') starts NOW
-        |
-        v
-promise cached under key '/user/atharv'
-        |
-        v
-   ... user is still deciding, or moving the cursor toward the click ...
-        |
-        v
-[fetchUser resolves during this gap, if it's fast enough]
-        |
-        v
-user clicks
-        |
-        v
-handleLocationChange: peek('/user/atharv') -> found, already resolved
-cache entry deleted (consumed)
-        |
-        v
-commitNavigation awaits an already-settled promise - resolves on
-the next microtask, not after another 600ms round trip
-        |
-        v
-UserPage renders with data already there, instantly
-```
+<GraphTimeline title="THE PREFETCH RACE">
+
+- 01: `mouseenter` starts a 50ms timer
+- 02: The pointer stays on the link, so `router.prefetch('/user/atharv')` runs
+- 03: `matchTree` and `runLoaders` start `fetchUser('atharv')` and cache the promise under `'/user/atharv'`
+- 04: If the fetch is fast enough, it resolves before the user clicks
+- 05: On click, `handleLocationChange` finds the settled promise with `peek('/user/atharv')` and consumes the cache entry
+- 06: `commitNavigation` awaits the promise, which resumes on the next microtask without another 600ms request
+- 07: **`UserPage` renders with data already available**
+
+</GraphTimeline>
 
 Without the hover, `peek` finds nothing, `runLoaders` starts fresh at the moment of the click, and the full fetch time becomes visible latency. The race is between the loader's fetch time and the human time between hover and click. For anything faster than roughly half a second, the fetch usually wins that race quietly, before the user ever notices there was a race at all.
 

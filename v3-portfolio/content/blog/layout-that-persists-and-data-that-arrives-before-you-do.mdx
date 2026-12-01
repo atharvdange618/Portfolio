@@ -54,14 +54,16 @@ new Router([
 
 One line changed: `children`. The root layout wraps everything. When you navigate to `/about`, the router finds the root layout and the About component, not just the About component alone. Two matches, not one.
 
-```ascii
-Flat List                          Tree
+<GraphTable title="FLAT LIST AND ROUTE TREE">
 
-/               → IndexPage        __root
-/about          → AboutPage          ├── /           → IndexPage
-/user/$id       → UserPage           ├── /about      → AboutPage
-                                     └── /user/$id   → UserPage
-```
+| Route | Component | Flat list | Route tree |
+| :--- | :--- | :--- | :--- |
+| `__root` | | No root entry | Root layout |
+| `/` | `IndexPage` | Top-level entry | Child of `__root` |
+| `/about` | `AboutPage` | Top-level entry | Child of `__root` |
+| `/user/$id` | `UserPage` | Top-level entry | Child of `__root` |
+
+</GraphTable>
 
 The tree expresses ownership. Routes that share a layout become children of that layout. Anything outside that subtree is unaffected.
 
@@ -146,18 +148,16 @@ For regular routes with children, the logic checks children first. If a child ma
 
 Navigate to `/settings/profile`:
 
-```ascii
-matchTree called with '/settings/profile'
+<GraphTree title="MATCHING /settings/profile">
 
-  __root → layout route → always matches → layoutMatch created
-    recurse into children with '/settings/profile'
-    '/' → no match
-    '/about' → no match
-    '/settings' → has children, recurse into them
-      '/settings/profile' → match! → returns [profileMatch]
-    → '/settings' becomes layout → returns [settingsMatch, profileMatch]
-  → returns [rootMatch, settingsMatch, profileMatch]
-```
+- `__root` always matches as a layout and creates `rootMatch`
+  - `/` does not match
+  - `/about` does not match
+  - `/settings` recurses into its children and becomes the layout for them
+    - **`/settings/profile` matches** and returns `profileMatch`
+  - Result: `[rootMatch, settingsMatch, profileMatch]`
+
+</GraphTree>
 
 Three levels. Each one renders inside the previous one's `<Outlet />`.
 
@@ -256,14 +256,16 @@ This covers both `__root` (the root layout) and `_auth`, `_dashboard`, etc. (pat
 
 Why does this matter? Navigate to `/about` with this route tree:
 
-```ascii
-__root
-├── _auth              (pathless layout)
-│   └── /dashboard     (protected page)
-├── /settings          (public page with its own layout)
-│   └── /settings/profile
-└── /about             (public page)
-```
+<GraphTree title="ONE TREE, TWO KINDS OF ROUTE">
+
+- `__root`
+  - `_auth` — pathless layout
+    - `/dashboard` — protected page
+  - `/settings` — public page with its own layout
+    - `/settings/profile`
+  - `/about` — public page
+
+</GraphTree>
 
 The matcher tries `_auth` first. `_auth` has children, recurse into them. `/dashboard` does not match `/about`. No child matches. If `_auth` always contributed like `__root` does, it would wrap `/about` in the auth layout, which is wrong. So `_auth` is skipped via `continue`. The matcher continues to `/about`. `/about` matches. Result: `[rootMatch, aboutMatch]`. No auth layout in the chain.
 
@@ -282,47 +284,18 @@ The fundamental distinction: regular routes are about URL matching. Layout route
 
 When you navigate to `/settings/profile`:
 
-```ascii
-Navigate to /settings/profile
+<GraphTimeline title="NAVIGATING TO /settings/profile">
 
-1. router.navigate('/settings/profile')
-        |
-        v
-2. history.push('/settings/profile')
-        |
-        v
-3. matchTree called with pathname '/settings/profile'
-        |
-        v
-4. __root → always matches → layoutMatch created
-   recurse into children with '/settings/profile'
-   '/' → no match
-   '/about' → no match
-   '/settings' → has children, recurse
-     '/settings/profile' → match!
-   → settingsMatch created (layout for children)
-        |
-        v
-5. matches = [rootMatch, settingsMatch, profileMatch]
-        |
-        v
-6. React re-renders RouterProvider
-        |
-        v
-7. matches[0] = RootLayout → renders nav + <Outlet />
-        |
-        v
-8. <Outlet /> reads OutletContext = 1
-   matches[1] = SettingsLayout → renders sidebar + <Outlet />
-        |
-        v
-9. <Outlet /> reads OutletContext = 2
-   matches[2] = ProfilePage → renders inside settings
-        |
-        v
-10. RootLayout stays mounted, sidebar stays mounted
-    Only the innermost Outlet content swaps
-```
+- 01: `router.navigate('/settings/profile')` calls `history.push('/settings/profile')`
+- 02: `matchTree` creates a match for `__root`, skips `/` and `/about`, then recurses into `/settings`
+- 03: `/settings/profile` matches and `/settings` contributes its layout
+- 04: The router commits `[rootMatch, settingsMatch, profileMatch]` and React re-renders `RouterProvider`
+- 05: `matches[0]` renders `RootLayout` with the nav and its `<Outlet />`
+- 06: The first outlet reads context `1`, so `matches[1]` renders `SettingsLayout` with the sidebar and another `<Outlet />`
+- 07: The second outlet reads context `2` and renders `matches[2]`, the profile page
+- 08: Root and settings layouts stay mounted. Only the innermost outlet swaps content
+
+</GraphTimeline>
 
 The navbar never unmounts. The sidebar never unmounts. The only thing React replaces is what is inside the innermost `<Outlet />`.
 
@@ -330,57 +303,29 @@ The navbar never unmounts. The sidebar never unmounts. The only thing React repl
 
 Every route we have built so far renders immediately with zero data. The component mounts, then fetches, then re-renders with the result. That is fetch-on-render. The problem: the waterfall.
 
-```ascii
-fetch-on-render (the old way)
+<GraphTimeline title="FETCH ON RENDER">
 
-Navigate to /user/atharv
-        |
-        v
-Router matches route
-        |
-        v
-UserPage renders (user is undefined)
-        |
-        v
-useEffect fires
-        |
-        v
-fetch('/api/user/atharv') starts
-        |
-        v
-Response comes back
-        |
-        v
-setState(user)
-        |
-        v
-UserPage re-renders with data
-```
+- 01: Navigate to `/user/atharv` and match the route
+- 02: `UserPage` renders with `user` undefined
+- 03: `useEffect` starts `fetch('/api/user/atharv')`
+- 04: The request resolves and `setState(user)` runs
+- 05: `UserPage` re-renders with data
+
+</GraphTimeline>
 
 Two renders for one navigation. The first render is half-baked. The component is mounted but data is not there yet. You either show a spinner, render nothing, or crash if you forgot to handle the empty state.
 
 Loaders flip this. Data fetches happen before the component renders. By the time React mounts `UserPage`, `useLoaderData()` already has the user object. One render, full data, no spinner flash.
 
-```ascii
-render-as-you-fetch (what loaders enable)
+<GraphTimeline title="RENDER AS YOU FETCH">
 
-Navigate to /user/atharv
-        |
-        v
-Router matches route
-        |
-        v
-loader({ params: { id: 'atharv' } }) fires
-        |
-        v
-fetch resolves
-        |
-        v
-Router updates state with loaderData
-        |
-        v
-UserPage renders (user is already there)
-```
+- 01: Navigate to `/user/atharv` and match the route
+- 02: `loader({ params: { id: 'atharv' } })` starts the fetch
+- 03: The fetch resolves
+- 04: The router updates state with `loaderData`
+- 05: `UserPage` renders with data
+
+</GraphTimeline>
 
 ## Writing a Loader
 
@@ -468,20 +413,15 @@ export async function runLoaders(
 
 `Promise.all` is the key decision. It fires all loaders simultaneously, not sequentially. If `__root` has a loader and `/user/$id` has a loader, both requests go out at the same time. The navigation waits for the slowest one, not the sum of all of them.
 
-```ascii
-Parallel vs Sequential Loaders
+<GraphCompare title="LOADER TIMING" columns="Promise.all for...of" accent="Promise.all">
 
-Parallel (Promise.all):         Sequential (for...of):
+|  | Promise.all | for...of |
+| :--- | ---: | ---: |
+| root loader | 200ms | 200ms |
+| user loader | 600ms | 600ms |
+| Total | 600ms | 800ms |
 
-  rootLoader (200ms)              rootLoader (200ms)
-  userLoader (600ms)                    |
-  |                                     v
-  v                              userLoader (600ms)
-  Both fire at t=0
-  |
-  v
-  Total: 600ms (slowest)         Total: 800ms (sum of all)
-```
+</GraphCompare>
 
 The caching logic runs first. The `hasChanged` function compares each pending match against the previous match at the same index:
 
@@ -545,19 +485,14 @@ private async commitNavigation(
 }
 ```
 
-```ascii
-Race Condition Guard
+<GraphTimeline title="RACE CONDITION GUARD">
 
-navId=2 starts, fetchUser('atharv') running
-navId=3 starts, fetchUser('john') running
-this.navigationId is now 3
+- 01: Navigation `2` starts `fetchUser('atharv')`
+- 02: Navigation `3` starts `fetchUser('john')` and becomes the current navigation
+- 03: John resolves first. `navId (3) === navigationId (3)`, so John renders
+- 04: Atharv resolves. `navId (2) !== navigationId (3)`, so the router discards the stale result
 
-john resolves first
-navId(3) === navigationId(3) → commits, John renders
-
-atharv resolves
-navId(2) !== navigationId(3) → discarded, nothing happens
-```
+</GraphTimeline>
 
 John stays on screen. Atharv's result is thrown away. Race condition handled.
 
@@ -620,27 +555,15 @@ if (pending?.info.fired) {
 
 This ensures that once a spinner is shown, it stays on screen for at least 500ms, preventing a rapid, jarring flash if the loaders finish 1010ms after the navigation started.
 
-```ascii
-Three Scenarios
+<GraphTable title="THREE SCENARIOS">
 
-Fast loader (50ms):
-  t=0     navigate, timer starts
-  t=50    loader resolves, timer cleared
-  result: clean swap, no spinner shown
+| Loader | Resolves at | Spinner | User sees |
+| :--- | ---: | :--- | :--- |
+| Fast | 50ms | never | clean swap |
+| Medium | 800ms | never | clean swap |
+| Slow | 2000ms | at 1000ms | ~1000ms of loading |
 
-Medium loader (800ms):
-  t=0     navigate, timer starts
-  t=800   loader resolves, timer cleared
-  result: clean swap, no spinner shown
-
-Slow loader (2000ms):
-  t=0     navigate, timer starts
-  t=1000  timer fires, loading state shown
-  t=2000  loader resolves, but min display is 500ms
-           elapsed since timer = 1000ms, remaining = negative
-           commit immediately
-  result: loading shown for ~1000ms
-```
+</GraphTable>
 
 The loading state is no longer "start loading immediately." It is "show a loading indicator if the navigation is slow." Fast navigations feel instant. Slow ones get a spinner.
 
@@ -705,49 +628,19 @@ During the initial loading phase, `matches` is empty (no loaders have resolved y
 
 Navigate to `/user/atharv`:
 
-```ascii
-Navigate to /user/atharv
+<GraphTimeline title="NAVIGATION WITH LOADERS">
 
-1. router.navigate('/user/atharv')
-        |
-        v
-2. history.push('/user/atharv')
-        |
-        v
-3. handleLocationChange fires
-   navId = 2, pendingMatches = [rootMatch, userMatch]
-   previousMatches = [old rootMatch, old aboutMatch]
-        |
-        v
-4. pendingTimer starts (1000ms delay before showing loading)
-        |
-        v
-5. commitNavigation runs
-        |
-        v
-6. runLoaders fires
-   __root has no loader → passes through immediately
-   userMatch has loader → fetchUser('atharv') starts
-        |
-        v
-7. 600ms later, fetchUser resolves
-        |
-        v
-8. clearTimeout(pendingTimer) ← timer never fires, no loading state shown
-   navId (2) === this.navigationId (2) → still current
-   state updated with resolvedMatches, status = 'idle'
-        |
-        v
-9. React re-renders RouterProvider
-        |
-        v
-10. UserPage mounts
-    useLoaderData() → OutletContext is 2, 2-1=1, matches[1].loaderData
-    → { id: 'atharv', name: 'Atharv', email: 'atharv@example.com' }
-        |
-        v
-11. "Hello, Atharv" renders - data already there, no second render
-```
+- 01: `router.navigate('/user/atharv')` calls `history.push('/user/atharv')`
+- 02: `handleLocationChange` sets `navId = 2` and creates `[rootMatch, userMatch]`. The previous matches are the old root and about matches
+- 03: `pendingTimer` starts with a 1000ms delay before showing loading
+- 04: `commitNavigation` calls `runLoaders`. `__root` has no loader and `userMatch` starts `fetchUser('atharv')`
+- 05: The fetch resolves after 600ms, before the loading timer fires
+- 06: The router clears `pendingTimer`, confirms that navigation `2` is still current, and commits `resolvedMatches` with status `'idle'`
+- 07: React re-renders `RouterProvider` and mounts `UserPage`
+- 08: `useLoaderData()` reads `OutletContext = 2` and uses `matches[2 - 1].loaderData` to get `{ id: 'atharv', name: 'Atharv', email: 'atharv@example.com' }`
+- 09: **“Hello, Atharv” renders with the data already available**
+
+</GraphTimeline>
 
 Every step connects to a line of code. No magic anywhere in the chain.
 

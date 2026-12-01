@@ -18,29 +18,17 @@ Think of your browser like a strict librarian. Every time you ask for a page, th
 
 That's a full page navigation. The browser throws away your running JavaScript, clears memory, fires an HTTP request, downloads HTML, parses it, boots JavaScript again from scratch. React re-initializes. All your state is gone.
 
-```ascii
-Full Page Navigation (default browser behavior)
+<GraphTimeline title="FULL PAGE NAVIGATION">
 
-User clicks <a href="/about">
-        │
-        ▼
-Browser fires HTTP GET /about
-        │
-        ▼
-Server responds with HTML
-        │
-        ▼
-Browser destroys current page
-        │
-        ▼
-Parses new HTML, boots JavaScript
-        │
-        ▼
-React initializes from scratch
-        │
-        ▼
-/about renders (all state lost)
-```
+- 01: User clicks `<a href="/about">`
+- 02: Browser sends `GET /about`
+- 03: Server responds with HTML
+- 04: Browser discards the current page
+- 05: Browser parses the new HTML and starts JavaScript
+- 06: React initializes from scratch
+- 07: `/about` renders with fresh state
+
+</GraphTimeline>
 
 Client-side routing breaks this cycle entirely. The page never unloads. React keeps running. The URL changes but no HTTP request goes out. You are not asking the librarian for a new book at all. You are just flipping to a different chapter.
 
@@ -61,19 +49,15 @@ Quick detour on the arguments: `pushState(state, title, url)` takes three params
 
 Picture the browser's history as a literal stack of cards. Each card is a URL you visited.
 
-```ascii
-History Stack
+<GraphTable title="HISTORY AFTER PUSH OR REPLACE">
 
-After pushState('/about')        After replaceState('/about')
+| Stack entry | `pushState('/about')` | `replaceState('/about')` |
+| :--- | :--- | :--- |
+| Current | `/about` | `/about` replaces `/` |
+| Previous | `/` | The prior `/` entry is gone |
+| Back button | Goes to `/` | Skips `/about` |
 
-   ┌──────────┐                     ┌──────────┐
-   │  /about  │  ← current          │  /about  │  ← current (replaced /)
-   ├──────────┤                     └──────────┘
-   │    /     │  ← previous            (/ is gone)
-   └──────────┘
-
-   Back button goes to /           Back button skips /about
-```
+</GraphTable>
 
 `pushState` adds a new card on top of the stack. The old URL is still there underneath. The back button can go back to it.
 
@@ -93,25 +77,12 @@ The reasoning behind this spec decision makes sense once you think about it. Whe
 
 So routers handle this with a two-track approach:
 
-```ascii
-Two Sources of URL Changes
+<GraphFlow title="TWO SOURCES OF URL CHANGES">
 
-Track 1: Programmatic navigation        Track 2: Browser back/forward
+`router.navigate('/about')` → `history.push('/about')` → `window.history.pushState(...)` → **`this.notify()`**
+Back or forward button → `popstate` → **`this.notify()`**
 
-router.navigate('/about')               User presses back button
-        │                                       │
-        ▼                                       ▼
-history.push('/about')                  popstate event fires
-        │                                       │
-        ▼                                       │
-window.history.pushState(...)           (fires notify)
-        │                                       │
-        ▼                                       ▼
-this.notify() ◄─────────────────────────────────┘
-        │
-        ▼
-Both paths reach the same notify()
-```
+</GraphFlow>
 
 After every `pushState` call, you call `notify()` yourself. After every `popstate` event fires, you call `notify()` too. Both paths converge at the same notification. The rest of the router does not care which one triggered it.
 
@@ -119,35 +90,13 @@ After every `pushState` call, you call `notify()` yourself. After every `popstat
 
 Once you have History solved, the router's job is to listen for those notifications and update what React renders. This is the loop every client-side router runs:
 
-```ascii
-The Core Router Loop
+<GraphFlow title="THE CORE LOOP">
 
-URL changes (pushState or popstate)
-        │
-        ▼
-History.notify() fires
-        │
-        ▼
-Router listener receives new location
-        │
-        ▼
-Router runs match(pathname)
-        │
-        ▼
-Finds which route definition matches the URL
-        │
-        ▼
-Builds new RouterState with matched component
-        │
-        ▼
-Router.notify() fires (tells React)
-        │
-        ▼
-React re-renders RouterProvider
-        │
-        ▼
-New page component renders on screen
-```
+URL change → **history.notify()** → router listener
+router listener → match(pathname) → new RouterState
+new RouterState → **router.notify()** → React re-render → new page
+
+</GraphFlow>
 
 It is a one-way chain. Nothing in this loop talks back up. History does not know about the Router. The Router does not know about React. React does not know about History. Each layer notifies the one below it. That separation keeps the system clean and easy to extend.
 
@@ -199,30 +148,17 @@ React 18 introduced concurrent rendering. React can now pause a render halfway t
 
 But it creates a problem with external stores. Imagine this sequence:
 
-```ascii
-Tearing Scenario
+<GraphTimeline title="HOW A RENDER TEARS">
 
-React starts rendering component tree
-        │
-        ▼
-Component A reads router state → gets location "/home"
-        │
-        ▼
-React pauses render (concurrent mode can do this)
-        │
-        ▼
-User clicks a link → router state updates to "/about"
-        │
-        ▼
-React resumes render
-        │
-        ▼
-Component B reads router state → gets location "/about"
-        │
-        ▼
-Result: A thinks we're on /home, B thinks we're on /about
-        Same render pass. Inconsistent UI. This is tearing.
-```
+- 01: React starts rendering the component tree
+- 02: Component A reads `/home` from the router
+- 03: React pauses the render
+- 04: A link click updates router state to `/about`
+- 05: React resumes the same render
+- 06: Component B reads `/about` from the router
+- 07: **A shows `/home` and B shows `/about` in the same render**
+
+</GraphTimeline>
 
 Component A and Component B rendered in the same pass but read different values from the same store. Part of your UI believes you are on one page, part believes you are on another. With a router, this could mean your active nav link is wrong, your page title does not match your content, or a breadcrumb shows an outdated path.
 
@@ -278,39 +214,16 @@ Exact string comparison. It works for `/about`. The moment you have `/user/$id`,
 
 The solution is to compile route patterns into regular expressions. Each pattern compiles into a `CompiledPattern`: a regex that matches the URL shape, and an ordered list of parameter names extracted from the placeholders.
 
-```ascii
-Pattern Compilation
+<GraphTimeline title="COMPILING /user/$id">
 
-Input: "/user/$id"
+- 01: Split `"/user/$id"` on `"/"` to get `['', 'user', '$id']`
+- 02: Keep `''` and `'user'` as literals, escaping regex characters if present
+- 03: Replace `'$id'` with `'([^/]+)'` and append `'id'` to `paramNames`
+- 04: Join with `"/"` to get `"/user/([^/]+)"`
+- 05: Add anchors to get `"^/user/([^/]+)$"`
+- 06: Return the regex `/^\/user\/([^/]+)$/` and `paramNames: ['id']`
 
-Split by "/"
-│
-▼
-['', 'user', '$id']
-
-Map each segment
-│
-├── '' → ''
-├── 'user' → 'user' (escape special chars, none here)
-└── '$id' → '([^/]+)' (capture group for non-slash chars)
-    also push 'id' to paramNames
-
-Join by "/"
-│
-▼
-"/user/([^/]+)"
-
-Wrap with anchors
-│
-▼
-"^/user/([^/]+)$"
-
-Result:
-{
-  regex: /^\/user\/([^/]+)$/,
-  paramNames: ['id']
-}
-```
+</GraphTimeline>
 
 It grabs exactly one path segment. For `/user/atharv`, it captures `atharv`. For `/user/atharv/settings`, the slash stops it at `atharv`. Each placeholder maps to exactly one segment. Multi-segment wildcards like `/files/*` matching `/files/a/b/c` use `(.*)` instead, which captures everything including slashes.
 
@@ -360,56 +273,25 @@ This is the same behavior as TanStack Router and React Router. It is not a bug, 
 
 Putting both slices together, here is what happens when you navigate to `/user/atharv`:
 
-```ascii
-Navigation to /user/atharv
+<GraphTimeline title="ONE NAVIGATION, END TO END">
 
-1. Click <Link to="/user/atharv">
-        │
-        ▼
-2. e.preventDefault() stops browser reload
-        │
-        ▼
-3. router.navigate('/user/atharv')
-        │
-        ▼
-4. history.push('/user/atharv')
-        │
-        ▼
-5. window.history.pushState(null, '', '/user/atharv')
-        │
-        ▼
-6. history.notify() fires (manual, pushState won't do it)
-        │
-        ▼
-7. Router listener: buildState('/user/atharv')
-        │
-        ▼
-8. match('/user/atharv') runs
-   tries '/' → no match
-   tries '/about' → no match
-   tries '/user/$id' → match! params: { id: 'atharv' }
-        │
-        ▼
-9. RouterState updated with UserPage + params
-        │
-        ▼
-10. router.notify() fires (tells React)
-        │
-        ▼
-11. useSyncExternalStore callback fires
-        │
-        ▼
-12. React re-renders RouterProvider with new state
-        │
-        ▼
-13. <UserPage /> renders
-        │
-        ▼
-14. useParams() reads state.matches[0].params
-        │
-        ▼
-15. { id: 'atharv' } → "Hello, atharv" on screen
-```
+- 01: Click `Link to="/user/atharv"`
+- 02: `e.preventDefault()` stops the browser reload
+- 03: `router.navigate('/user/atharv')`
+- 04: `history.push('/user/atharv')`
+- 05: `window.history.pushState(null, '', '/user/atharv')`
+- 06: `history.notify()` fires, manually
+- 07: Router listener calls `buildState('/user/atharv')`
+- 08: `match('/user/atharv')` runs — tries `/`, `/about`, then `/user/$id`. Params: `{ id: 'atharv' }`
+- 09: RouterState updated with UserPage and its params
+- 10: `router.notify()` fires, telling React
+- 11: The `useSyncExternalStore` callback fires
+- 12: React re-renders RouterProvider with new state
+- 13: `UserPage` renders
+- 14: `useParams()` reads `state.matches[0].params`
+- 15: **`{ id: 'atharv' }` becomes "Hello, atharv" on screen**
+
+</GraphTimeline>
 
 Every step connects to a line of code.
 
