@@ -7,7 +7,6 @@ import { MermaidInitializer } from "@/components/mdx/MermaidInitializer";
 import { TelemetryPageviews } from "@/components/TelemetryPageviews";
 import "./globals.css";
 
-// Bundle fonts so builds do not depend on Google Fonts responses.
 const firaCode = localFont({
   src: "./fonts/FiraCode.ttf",
   variable: "--font-mono",
@@ -119,7 +118,7 @@ export default function RootLayout({
         </a>
         <main
           id="main-content"
-          className="max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-16 flex-1"
+          className="max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-16 flex-1"
         >
           {children}
         </main>
