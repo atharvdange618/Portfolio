@@ -1,0 +1,164 @@
+---
+title: "Kaesu"
+status: "active"
+kind: "product"
+featured: true
+stack:
+  - "Expo"
+  - "React Native"
+  - "TypeScript"
+  - "Expo Router"
+  - "Clerk"
+  - "Express 5"
+  - "Node.js"
+  - "SQLite"
+  - "Drizzle ORM"
+  - "better-sqlite3"
+  - "Zod"
+  - "Expo Notifications"
+  - "Docker"
+  - "Vitest"
+startedAt: "2026-12-14"
+updatedAt: "2026-12-21"
+github: "https://github.com/atharvdange618/Kaesu"
+live: "https://kaesu.atharvdange.com"
+cover: "/projects/kaesu.png"
+description: "A shared expense ledger for roommates and friends. Log bills as they happen, split them equally or by exact paise, settle through UPI with a confirm step, and see the fewest transfers that clear the ledger."
+---
+
+Kaesu is a shared expense ledger for roommates and friends. One person pays a bill, Kaesu splits it among the people who shared it, and the ledger always answers who owes whom, and how much. It is an Android app with an Express API and a single SQLite file behind it.
+
+Version 1.0.0 shipped on December 21, 2026. The API runs at [kaesu-api.atharvdange.com](https://kaesu-api.atharvdange.com), and the official site is [kaesu.atharvdange.com](https://kaesu.atharvdange.com).
+
+## The Challenge
+
+Long-term roommates and friends pay bills for each other constantly. One person fronts the electricity bill, groceries land on whoever is at the store, and someone covers another person's payment for a few days. Keeping a running total in your head works until it doesn't. Month-end math is tedious and easy to get wrong, especially when people move in or out.
+
+The goal was a ledger that stays current as bills happen:
+
+- One ledger per home or group, because a bill shared by three or more people has no pair ledger to live in.
+- Splits that handle equal shares and uneven bills without rounding drift.
+- A settle flow that uses UPI without claiming to verify a payment.
+- History that survives edits and membership changes, since roommates log bills on each other's behalf.
+
+**My Role:** Sole developer and designer. Ledger math, Express API, SQLite schema, Expo app, website, and release builds.
+
+<Callout type="info">
+  **The ledger core comes from Tabi.** Integer paise arithmetic, participant
+  snapshots, and simplified transfers were already proven in Tabi's budget
+  service. Everything around that core is new: recurring bills, UPI settlement,
+  invites, the activity log, push notifications, and server-backed sync.
+</Callout>
+
+## The Solution
+
+### One ledger per home
+
+Each home or friend group gets a single ledger. An expense records who paid, the amount, who shared it, category, the date it happened, and an optional note. The payer does not have to be part of the split, so paying a roommate's phone bill is the same record with one participant.
+
+Every expense stores a share per participant in integer paise. Equal splits divide the amount and give leftover paise to the earliest participants. Exact splits let you type each person's share, and the server checks that the shares cover exactly the participants and add up to the total. Balances fold expenses and settlements into one net position per person, then match creditors and debtors into at most n - 1 transfers. The activity feed still shows each expense's own shares, so a net figure stays traceable.
+
+### Settle through UPI, confirm in the app
+
+Each member can save a UPI ID on their profile. Settle opens the preferred UPI app through an Android `upi://pay` intent with the payee, amount, and note prefilled. When you come back, a confirm sheet records the settlement: amount paid, the date it was paid, an optional UTR, and an optional note. Nothing is recorded unless you confirm it.
+
+Kaesu records settlements. It does not move money or verify that a UPI transfer happened, and the copy in the app says so.
+
+### Recurring bills that log themselves
+
+Rent, internet, and the maid bill repeat every month, so Kaesu stores them as templates with a due day from 1 to 28. A fixed template logs its expense on the due day with the preset payer, participants, and amount. A variable template, like electricity, sends a reminder to the usual payer to enter the amount. Any active member can pause or resume a template.
+
+### Invites, former members, and an audit trail
+
+- **Invite links** open Kaesu with the code ready to accept through Android App Links. Invites expire after seven days, and any active member can revoke one.
+- **Former members** keep their balance. Marking someone former stops new expenses from including them, and they can still settle what they owe. New members owe nothing for bills logged before they joined.
+- **The activity feed** records edits as old value to new value and deletes as a full snapshot of the removed entry. Any active member can add, edit, or delete entries.
+- **Push notifications** go only to the payer and the people who shared an entry. Each one names the actor, action, amount, category, note, and ledger, and a tap opens that ledger.
+- **Local drafts and undo** keep form input in SecureStore and let you undo a deleted expense right after it happens.
+
+## Technical Architecture
+
+```ascii
+Expo app (Android)  ──REST + Clerk JWT──▶  Express 5 API  ──Drizzle──▶  SQLite
+  Expo Router                              Clerk token check            WAL, one file
+  SecureStore drafts                       Zod validation
+  Expo Notifications ◀── Expo push (FCM) ─  hourly cron, push tokens
+         └──────── shared/ ledger math (integer paise) ────────┘
+```
+
+The app uses Expo SDK 58, React Native, expo-router, and TypeScript. Clerk handles sign-in with Google and email codes, and the server verifies the Clerk token on every request before mirroring the user row on first sign-in.
+
+The API runs Express 5 on Node 22 with Zod validation. SQLite runs through Drizzle ORM and better-sqlite3 in one process, with WAL mode, foreign keys on, a busy timeout, and migrations applied at startup. The ledger math lives in `shared/` and runs in both the app and the API, so both sides agree on every split and transfer.
+
+Postgres would work, but a ledger is 2 to 6 or more people logging a few dozen expenses a month. One process and one database file is less to run and back up on a small VPS. The Drizzle schema can move to Postgres if multiple API instances or much higher write volume ever make it necessary.
+
+`docker compose up -d --build` starts the API and stores data in a named volume. The website is a static site on Vercel, and signed APKs ship on GitHub Releases.
+
+## Engineering Deep Dives
+
+### 1. Integer paise from the first line
+
+Every amount the API stores or sends is an integer count of paise, constrained to positive values in the schema. The entry form takes rupees and converts at the boundary, and `Intl.NumberFormat` formats INR only when the value is displayed.
+
+Tabi stores rupee floats and rounds on read. That works, but it invites float drift at the edges. Kaesu started from scratch, so the stricter representation cost nothing and removed a class of rounding bugs from the money paths.
+
+```typescript
+// shared/ledger.ts
+const baseShare = Math.floor(amountPaise / participants.length);
+const remainder = amountPaise % participants.length;
+
+const shares = new Map<string, number>();
+participants.forEach((participantId, index) => {
+  shares.set(participantId, baseShare + (index < remainder ? 1 : 0));
+});
+```
+
+The same module validates exact shares, computes net positions, and simplifies transfers. The tests pin the invariants at every member count: shares sum to the total, net positions sum to zero, and transfers never exceed n - 1.
+
+### 2. Retry-safe writes with idempotency keys
+
+Phone networks drop responses. If the app retries an add expense request after a timeout, a naive server records the expense twice. Each user action gets one idempotency key, and the client reuses that key on every retry.
+
+The server runs the mutation and the idempotency record in one SQLite transaction. If the key was already seen for the same user, method, path, and body hash, it returns the stored response. If the key was reused for a different request, it returns a 409. SQLite mutations are synchronous, so the write and the replay record commit together. A response lost after commit replays instead of writing a second expense.
+
+### 3. A UPI flow that records only what it can prove
+
+No consumer deep link can prove that a payment completed. Opening a UPI app is not evidence of a transfer, so Kaesu does not auto-record a settlement when you return.
+
+Before opening the intent, the app checks the payee's UPI ID against the server so a stale balance cannot send money to the wrong ID. The confirm sheet then records the amount, paid date, optional UTR, and note. The settlement is self-reported with an audit trail, which matches the rest of the app: every member can log a payment on someone else's behalf, and the activity feed records who did what.
+
+### 4. Recurring bills that survive repeated cron runs
+
+The scheduler runs hourly, but due days are calendar dates in India. Checking the server's UTC clock would log a rent payment on the wrong day, so the scheduler computes today in `Asia/Kolkata`.
+
+Fixed templates insert the expense and a `template_runs` row keyed by template and due date in one transaction. A repeated run sees the row and skips it, so auto-logging is idempotent. Variable reminders use a similar row written only after a push is delivered, so the first tick after the payer grants notification permission still sends the reminder that day. A failure in one template logs and does not stop the rest of the run.
+
+## Technical Challenges and Trade-offs
+
+### 1. Flat membership instead of roles
+
+Every active member can add, edit, and delete entries, and any active member can mark another member former. A role system would add friction when roommates already log bills on each other's behalf. The activity feed keeps edits and deletes accountable, and notifications only reach the people an entry touches.
+
+### 2. One ledger instead of pair ledgers
+
+Separate ledgers per pair of people would make per-person history easy. It breaks as soon as a bill is shared by three or more people, and settling across six pair ledgers never consolidates. One ledger per home keeps a single net position per person. Per-person history comes from filtering the feed instead.
+
+### 3. Android only for v1
+
+There is no Mac in my setup, so an iOS build has no path. UPI only makes sense in India, and the Android intent chooser handles UPI app selection without a custom picker. An iOS app would add a fallback list for app choice and a Mac dependency for little audience at launch.
+
+### 4. Source available, not open source
+
+The source is public so anyone can read how Kaesu handles money data before trusting it with a rent split. The license lets you audit it and build a copy for yourself. Redistribution, published forks, and commercial use are not allowed. Every OSI license permits redistribution and derivatives, so none of them fit that goal.
+
+## Results
+
+<Callout type="info">
+  **Live at kaesu.atharvdange.com.** Version 1.0.0 shipped for Android 7.0 and
+  newer with ARM64, x86_64, and universal APKs on GitHub Releases. A Google Play
+  release is planned.
+</Callout>
+
+Kaesu is live. The API runs at [kaesu-api.atharvdange.com](https://kaesu-api.atharvdange.com), the site and legal pages are at [kaesu.atharvdange.com](https://kaesu.atharvdange.com), and [v1.0.0 is on GitHub Releases](https://github.com/atharvdange618/Kaesu/releases/tag/v1.0.0). The app has 12 Vitest test files across the app logic and API routes, covering ledger math at multiple member counts, UPI links, invites, idempotent retries, push notifications, and recurring bills.
+
+The source is at [github.com/atharvdange618/Kaesu](https://github.com/atharvdange618/Kaesu) under the [Kaesu Source Available License](https://github.com/atharvdange618/Kaesu/blob/main/LICENSE).
