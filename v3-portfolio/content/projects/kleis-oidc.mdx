@@ -13,8 +13,9 @@ stack:
   - "Prisma"
   - "Turborepo"
   - "Jose"
+  - "Docker"
 startedAt: "2026-04-19"
-updatedAt: "2026-05-23"
+updatedAt: "2026-09-25"
 github: "https://github.com/atharvdange618/OIDC"
 live: "https://kleis.atharvdange.com"
 cover: "/projects/kleis-oidc.png"
@@ -77,6 +78,8 @@ The monorepo uses **pnpm workspaces** and **Turborepo** for build optimization:
 ```
 
 The **Identity Server** (`apps/idp/`) manages credentials, developer clients, active consents, and cryptographic configurations. The **Next.js SDK** (`packages/nextjs/`) handles token storage, cookie encryption, network handshakes, and client-side page protection.
+
+The repo also runs with one command. `docker compose up --build` starts PostgreSQL and the IdP, generates an RSA keypair on first boot, applies the Prisma migrations, and serves the discovery document at `http://localhost:4000/.well-known/openid-configuration`. The keypair and database live in named volumes, so they survive `docker compose down`, and no local Postgres or key setup is needed to try the protocol end to end.
 
 ## Engineering Deep Dives
 

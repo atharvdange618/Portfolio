@@ -20,16 +20,17 @@ stack:
   - "Cloudinary"
   - "Resend"
   - "Tailwind CSS 4"
+  - "Model Context Protocol (MCP)"
   - "Vitest"
 startedAt: "2026-03-01"
-updatedAt: "2026-10-20"
+updatedAt: "2026-12-14"
 github: "https://github.com/atharvdange618/Tabi"
 live: "https://tabi.atharvdange.com"
 cover: "/projects/tabi.png"
-description: "A group trip planner that pulls the plan, the money, and the people out of the group chat and into one place. Shared itinerary with list, calendar, and map views, expense splitting with settle-up, and role-based access checked on every request. My friends and I plan our trips on it."
+description: "A group trip planner that pulls the plan, the money, and the people out of the group chat and into one place. Shared itinerary with list, calendar, and map views, expense splitting with settle-up, role-based access checked on every request, and an MCP server where agents can research a trip but every write waits for your approval."
 ---
 
-Tabi (旅, journey) is a group trip planner. Each trip gets a shared itinerary, a budget that works out who owes whom, checklists, reservations, files, and polls. It started at the ChaiCode Buildathon and I kept building it after the event ended.
+Tabi (旅, journey) is a group trip planner. Each trip gets a shared itinerary, a budget that works out who owes whom, checklists, reservations, files, and polls. It started at the ChaiCode Buildathon and I kept building it after the event ended. Agents can also research and prepare a trip over MCP, with a human approving every change before it is applied.
 
 It is the first thing I built that real people use. My friends and I plan our trips on it now.
 
@@ -65,6 +66,8 @@ The itinerary has three views, and I kept changing them until each one answered 
 
 Log an expense and say who paid. Tabi tracks spending against the budget, breaks it down by category, and works out who owes whom. You mark a debt as settled when it's paid back.
 
+Splits run in integer paise. Each expense rounds to paise, divides into a base share plus one extra paisa for the earliest participants, and folds settlements into each person's net position. The ledger then matches creditors and debtors greedily into at most n - 1 transfers, so settling every displayed split reaches exactly zero and a debt cycle disappears instead of showing three payments between people who are even. Amounts with more than two decimal places are rejected at the API.
+
 ![Budget and split balances](/projects/tabi/budget.png)
 
 ### Everything else a trip needs
@@ -76,6 +79,12 @@ Log an expense and say who paid. Tabi tracks spending against the budget, breaks
 - **Notifications** when someone adds an expense, comments, or changes the plan.
 - **Public trips** you can share as a read-only page, plus a Discover page to browse them.
 
+### Plan it with an agent
+
+Tabi runs an MCP server at `https://tabi.atharvdange.com/mcp`. Codex or OpenCode can research stays, transport, and attractions, price a trip, and prepare an itinerary. The agent connects with your Clerk OAuth identity.
+
+An agent cannot write on its own. Write tools only create a change proposal with the exact payload and a preview snapshot, then return an approval link. On the approval page, signed in to the same Tabi account, you review the plan and approve it. Applying the change re-reads the trip and fails if the trip, cost estimate, or a confirmed reservation changed after you approved, so you review a fresh proposal instead. Apply is idempotent, and retrying a create or update returns the same result instead of writing twice.
+
 ## Technical Architecture
 
 ```ascii
@@ -84,9 +93,11 @@ Next.js 16 client  ──REST + Clerk JWT──▶  Express 5 API  ──Mongoos
   Zustand                                   role guards
   React Hook Form                           Zod validation
          └──────────── shared/ Zod schemas ────────────┘
+
+MCP client         ──Streamable HTTP───▶  /mcp  ──Clerk OAuth──▶ same API
 ```
 
-The client and the API are separate apps in one pnpm workspace, with a `shared/` package between them. In production both run on one Hostinger VPS under one domain. The browser only calls `/api` on that domain, and a Next.js rewrite forwards it to the Express server on the same machine, so there is no CORS setup to get wrong in production.
+The client and the API are separate apps in one pnpm workspace, with a `shared/` package between them. In production both run on one Hostinger VPS under one domain. The browser only calls `/api` on that domain, and a Next.js rewrite forwards it to the Express server on the same machine, so there is no CORS setup to get wrong in production. Nginx routes `/mcp` and the OAuth protected-resource metadata straight to Express, since the Next rewrite only covers `/api`.
 
 Clerk handles sign-in, Cloudinary stores files, and Resend sends invite emails. Files go client to server to Cloudinary, never straight from the browser, so the server checks the MIME type and the member's role before anything gets stored.
 
@@ -146,15 +157,21 @@ The users collection never fills up with placeholder accounts for people who nev
 
 The client and server validate with the same Zod schemas from `shared/`. Adding a field like `travelerCount` to the create trip payload is one change in one file, and both the form and the API pick it up. There are no "I updated the server but forgot the client" bugs.
 
+### 4. Writes from an agent need a person to approve them
+
+Giving an agent a trip write token means a valid identity proves who is asking, not that the person approved a specific change. A shared API key would be worse: anyone holding it could edit trips silently, and a broad `trips:write` scope approves everything in general.
+
+So the MCP write path splits into propose, approve, and apply. A proposal stores the exact payload and a preview snapshot. The approval page shows that diff, and apply refuses if anything it depends on moved since. The cost is a two-call flow and one browser step. That friction is the feature. Read tools stay direct and run under the traveler's own OAuth grant, which can be revoked from Clerk.
+
 ## Technical Challenges and Trade-offs
 
 ### 1. MongoDB without foreign keys
 
 Trip data is hierarchical (trip, days, activities), which fits documents well, and all writes go through one API, so missing foreign keys rarely matter. Where it became real work: deleting a trip has to clean up 11 collections. In Postgres, `ON DELETE CASCADE` does that. Here it's a `deleteTripCascade` service that deletes from each collection in order, and it needs tests to prove it runs.
 
-### 2. Request and response only
+### 2. Polling instead of live updates
 
-Two people editing the same trip see each other's changes on the next fetch or when a mutation invalidates the TanStack Query cache. A WebSocket layer would make it live. I deferred it for time, not difficulty.
+Two people editing the same trip see each other's changes on the next fetch or when a mutation invalidates the TanStack Query cache. Some hooks also poll. A WebSocket layer would make it live. I deferred it for time, not difficulty.
 
 ### 3. Optimistic updates in two places only
 

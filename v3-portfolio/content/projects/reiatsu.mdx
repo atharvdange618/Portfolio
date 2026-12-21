@@ -8,7 +8,7 @@ stack:
   - "Node.js"
   - "HTTP(Node.js Core)"
 startedAt: "2025-05-20"
-updatedAt: "2026-01-10"
+updatedAt: "2026-05-26"
 github: "https://github.com/atharvdange618/Reiatsu"
 live: "https://www.npmjs.com/package/reiatsu"
 description: "Built a zero-dependency HTTP server framework from Node.js core modules - designed a compile-time type-safe router with parameter inference, an async onion-model middleware pipeline, and built-in rate limiting, CORS, CSRF protection, and Brotli compression. Published to npm."
@@ -35,14 +35,14 @@ Node.js's core `http` module gives you raw request and response event listeners.
 
 ## The Solution
 
-Reiatsu puts routing, middleware, security, and compression into a single package that weighs under 45KB.
+Reiatsu puts routing, middleware, security, and compression into a single package with no runtime dependencies.
 
 ### Core Features
 
 - **Zero-dependency security**: Built on `http`, `zlib`, and `crypto`. No supply-chain vulnerabilities.
 - **Dynamic route inference**: Compile-time type safety for route parameters. `ctx.params.id` is checked at build time, not runtime.
 - **Async middleware composer**: Onion-model pipeline with async/await support and a global error boundary.
-- **Built-in utilities**: Rate limiter, CORS, CSRF token validation, security headers (HSTS, CSP), HTML escaping, Brotli compression.
+- **Built-in utilities**: Rate limiter, CORS, CSRF token validation (double-submit cookie), security headers (HSTS, CSP), input sanitization, HTML escaping, gzip and Brotli compression, streaming file responses, and graceful shutdown.
 
 ### Quick Start
 
@@ -284,12 +284,12 @@ In Node.js HTTP, once headers or body chunks are sent, the status code cannot ch
 ## Results & Impact
 
 <Callout type="info">
-  **Under 45KB, fully type-safe.** Reiatsu is a complete HTTP framework in under
-  45KB, compared to Express's megabyte-scale footprint. Every route parameter is
-  type-checked at compile time.
+  **Zero dependencies, fully type-safe.** Reiatsu is a complete HTTP framework
+  with no runtime dependencies. Every route parameter is type-checked at
+  compile time.
 </Callout>
 
 - **Zero-dependency security**: 100% dependency-free NPM package. No supply-chain vectors.
 - **Compile-time safety**: Route parameter validation prevents runtime undefined crashes.
-- **Lightweight footprint**: Under 45KB, suitable for edge deployments.
-- **Published to npm**: Complete TypeScript declarations, built-in CORS, rate limiting.
+- **Small install surface**: No third-party runtime packages to audit or update.
+- **Published to npm**: Complete TypeScript declarations, built-in CORS, rate limiting, CSRF, and compression. Version 1.3.0 is on npm.
