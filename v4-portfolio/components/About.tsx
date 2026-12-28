@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactElement } from "react";
+import { IntentLink } from "./IntentLink";
 
 function Out({ href, children }: { href: string; children: string }): ReactElement {
   return (
@@ -33,12 +34,12 @@ export function About(): ReactElement {
         on the Play Store,{" "}
         <Out href="https://kaesu.atharvdange.com">Kaesu</Out> for splitting
         bills, and a{" "}
-        <Link
+        <IntentLink
           href="/blogs/building-a-custom-e-book-reader-in-react-native-when-libraries-fail-build-your-own"
           className="link"
         >
           custom e-book reader
-        </Link>{" "}
+        </IntentLink>{" "}
         with Kotlin modules.
       </p>
       <p>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { HOME_PROJECT_SLUGS, splitProjects } from "@/lib/curation";
 import { hasProjectArt } from "@/lib/project-art";
 import type { ProjectMeta } from "@/lib/types";
+import { IntentLink } from "./IntentLink";
 import { LiveLinks } from "./LiveLinks";
 import { ProjectArt } from "./ProjectArt";
 import { SenseMarks } from "./WebArt";
@@ -28,12 +29,12 @@ export function ProjectGrid({ projects }: Props) {
             </span>
           )}
           <div>
-            <Link
+            <IntentLink
               href={`/projects/${project.slug}`}
               className="row-link stretch block font-semibold"
             >
               {project.title}
-            </Link>
+            </IntentLink>
             <p>{project.tagline ?? project.description}</p>
             <LiveLinks project={project} compact />
           </div>
@@ -73,12 +74,12 @@ export function Projects({ projects }: Props) {
                       <span className="project-thumb" aria-hidden="true" />
                     )}
                     <div>
-                      <Link
+                      <IntentLink
                         href={`/projects/${project.slug}`}
                         className="row-link stretch block text-base font-semibold sm:text-[1.1rem]"
                       >
                         {project.title}
-                      </Link>
+                      </IntentLink>
                       <p className="text-[0.95rem]">
                         {project.tagline ?? project.description}
                       </p>

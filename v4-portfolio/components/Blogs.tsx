@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { toPostRows } from "@/lib/curation";
 import type { BlogMeta } from "@/lib/types";
+import { IntentLink } from "./IntentLink";
 import { PostDate } from "./PostDate";
 
 export function Blogs({ posts }: { posts: BlogMeta[] }) {
@@ -17,9 +18,9 @@ export function Blogs({ posts }: { posts: BlogMeta[] }) {
             {toPostRows(posts).map((row) => (
               <li key={row.post.slug} className="has-preview">
                 <PostDate row={row} />
-                <Link href={`/blogs/${row.post.slug}`} className="row-link">
+                <IntentLink href={`/blogs/${row.post.slug}`} className="row-link">
                   {row.post.title}
-                </Link>
+                </IntentLink>
                 <div className="preview-card" aria-hidden="true">
                   <p className="mb-1 text-comment tabular-nums">
                     {row.post.readingTime} min read

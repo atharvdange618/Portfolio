@@ -13,16 +13,21 @@ export function formatDate(dateString: string): string {
   });
 }
 
-const puneTime = new Intl.DateTimeFormat("en-GB", {
+const PUNE_LOCALE = "en-GB";
+const PUNE_OPTIONS: Intl.DateTimeFormatOptions = {
   hour: "2-digit",
   minute: "2-digit",
   hourCycle: "h23",
   timeZone: "Asia/Kolkata",
-});
+};
+const puneTime = new Intl.DateTimeFormat(PUNE_LOCALE, PUNE_OPTIONS);
 
 export function formatPuneTime(date: Date): string {
   return puneTime.format(date);
 }
+
+/** Fills the element just before this script with the Pune time, ahead of hydration. */
+export const puneTimeScript = `(function(){try{var e=document.currentScript.previousElementSibling;e.textContent=new Intl.DateTimeFormat(${JSON.stringify(PUNE_LOCALE)},${JSON.stringify(PUNE_OPTIONS)}).format(new Date())+" IST"}catch(x){}})()`;
 
 export interface TocItem {
   id: string;
