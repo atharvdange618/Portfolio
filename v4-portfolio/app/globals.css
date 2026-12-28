@@ -1525,6 +1525,194 @@ body:not(:has(.home)) .theme-toggle {
   white-space: pre;
 }
 
+/* Reading aids */
+
+.web-shot {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  height: 20px;
+  overflow: hidden;
+  color: var(--fg);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+
+.web-shot[data-shown] {
+  opacity: 1;
+}
+
+/* Keep the strand readable over scrolling text. */
+@media (width >= 80rem) {
+  .web-shot {
+    background: linear-gradient(var(--bg) 55%, transparent);
+  }
+}
+
+/* Ride the lower edge of the reading bar so the strand stays off its text. */
+@media (width < 80rem) {
+  .web-shot[data-under-bar] {
+    top: calc(3rem - 9px);
+  }
+}
+
+:root[data-mode="light"] .web-shot {
+  color: var(--muted);
+}
+
+.web-shot-track,
+.web-shot-clip {
+  position: absolute;
+  inset: 0;
+}
+
+.web-shot-clip {
+  overflow: hidden;
+}
+
+.web-shot-strand {
+  position: absolute;
+  inset: 6px 0 auto;
+  height: 8px;
+  background: currentColor;
+  mask-repeat: repeat-x;
+  mask-size: 24px 8px;
+  -webkit-mask-repeat: repeat-x;
+  -webkit-mask-size: 24px 8px;
+}
+
+.web-shot-tip {
+  position: absolute;
+  top: 1px;
+  right: -9px;
+  width: 18px;
+  height: 18px;
+  color: var(--red);
+}
+
+@media (max-width: 79.99rem) {
+  html:has([data-reading-bar]) {
+    scroll-padding-top: 4.5rem;
+  }
+}
+
+.code-fold {
+  position: relative;
+  margin: 1.75rem 0;
+}
+
+.code-fold > :is([data-rehype-pretty-code-figure], pre) {
+  margin: 0;
+}
+
+.code-fold:not([data-open]) pre {
+  max-height: 22rem;
+  overflow-y: hidden;
+}
+
+.code-fold:not([data-open])::after {
+  content: "";
+  position: absolute;
+  inset: auto 1px 45px;
+  height: 5rem;
+  background: linear-gradient(transparent, var(--surface));
+  pointer-events: none;
+}
+
+.code-fold pre {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.code-fold-toggle {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 4px 4px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.code-fold-toggle:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.heading-anchor {
+  position: relative;
+  display: inline-block;
+  margin-left: 0.4em;
+  font-weight: 400;
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+
+:is(h2, h3):hover > .heading-anchor,
+.heading-anchor:focus-within,
+.heading-anchor[data-active] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .heading-anchor {
+    opacity: 0.6;
+  }
+
+  .heading-anchor[data-active] {
+    opacity: 1;
+  }
+}
+
+.heading-link {
+  position: relative;
+  display: inline-block;
+  padding-inline: 0.15em;
+}
+
+.heading-link::after {
+  content: "";
+  position: absolute;
+  inset: -0.6rem -0.7rem;
+}
+
+.heading-link-status {
+  position: absolute;
+  bottom: calc(100% + 0.25rem);
+  right: 0;
+  z-index: 5;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.heading-link-status:empty {
+  display: none;
+}
+
+.post-summary a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.post-summary code {
+  font-family: var(--mono-stack);
+  font-size: 0.85em;
+  color: var(--fg);
+}
+
 .mermaid {
   margin: 1.75rem 0;
   overflow-x: auto;

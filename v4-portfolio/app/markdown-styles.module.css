@@ -64,6 +64,15 @@
     @apply underline text-fg decoration-comment decoration-1 underline-offset-[0.22em] hover:decoration-fg;
 }
 
+.markdown a:global(.heading-link) {
+    color: var(--faint);
+    text-decoration: none;
+}
+
+.markdown a:global(.heading-link):hover {
+    color: var(--fg);
+}
+
 .markdown img {
     @apply rounded-[4px] border border-border;
 }

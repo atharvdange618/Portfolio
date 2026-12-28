@@ -15,6 +15,10 @@ tags:
 featured: true
 description: "Two slices that teach the rest of the system to read the route tree slice 8 turned into the single source of truth. Slice 9 makes the type system check every path and param at compile time. Slice 10 replaces order-dependent first-match matching with a specificity score, so the right route wins no matter how the tree is written."
 summary: "Continuing the Michi router series - after search params and file-based codegen (slice 7-8), this post covers typed routes and route ranking. Typed routes derive a compile-time path and param union from the generated route tree using `as const satisfies`, declaration merging, and a type-level tree walk, with `defineRoute` pinning hooks to one route. Route ranking scores each pattern (static beats dynamic beats wildcard) and sorts every sibling group in `matchTree`, so a static route wins over a dynamic one regardless of definition order, without the full-tree flatten React Router does."
+takeaways:
+  - "Typed routes derive every valid path and its params from the generated route tree."
+  - "Declaration merging passes those types to the router, and defineRoute pins hooks to one route."
+  - "Ranking makes static routes beat dynamic ones, and dynamic routes beat wildcards, whatever the order."
 ---
 
 The last post ended with the route tree becoming a real source of truth. Slice 8's codegen reads the routes folder and writes `routeTree.gen.ts`: one directory in, one array out, nothing to keep in sync by hand. This post is about teaching the rest of the router to read that array properly.

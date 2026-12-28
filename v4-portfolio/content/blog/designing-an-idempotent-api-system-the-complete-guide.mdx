@@ -36,6 +36,11 @@ seoKeywords:
   - payment API design
 cover: >-
   https://res.cloudinary.com/dvwajyvot/image/upload/v1771713365/from-scratch/meujgd1qygizjac08mex.png
+takeaways:
+  - "An idempotency key lets a client retry a request without running it twice."
+  - "A database unique constraint stops two requests with the same key from both running."
+  - "Locks and status polling handle retries that arrive while the first request is still running."
+  - "A background janitor cleans up requests left stuck by a crash."
 ---
 
 ![Designing an Idempotent API System: The Complete Guide](https://res.cloudinary.com/dvwajyvot/image/upload/v1771713365/from-scratch/meujgd1qygizjac08mex.png)

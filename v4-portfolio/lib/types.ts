@@ -24,6 +24,8 @@ export type ProjectFrontmatter = {
   tagline?: string;
   // Path under /public, 16:9 screenshot of the running product
   cover?: string;
+  // Short points shown above the write-up.
+  takeaways?: string[];
 };
 
 export type BlogFrontmatter = {
@@ -33,6 +35,8 @@ export type BlogFrontmatter = {
   featured: boolean;
   description: string;
   summary?: string;
+  // Short points shown above the post in place of the summary.
+  takeaways?: string[];
   cover?: string;
   seoTitle?: string;
   seoKeywords?: string[];

@@ -4,6 +4,8 @@ import { formatDate, extractHeadings } from "@/lib/utils";
 import { CURATED_POST_SLUGS, isCuratedPost, pickBySlug } from "@/lib/curation";
 import { SITE_NAME, shareImage } from "@/lib/seo";
 import { ArticleBody } from "@/components/ArticleBody";
+import { Takeaways } from "@/components/Takeaways";
+import { InlineMarkdown } from "@/components/mdx/MdxRenderer";
 import { BackLink } from "@/components/BackLink";
 import { notFound } from "next/navigation";
 import { ShareButtons } from "@/components/ShareButtons";
@@ -140,18 +142,27 @@ export default async function BlogPostPage({
         </div>
       </header>
 
-      {fm.summary && (
-        <details className="rounded-[4px] border border-border bg-surface px-4 py-3">
-          <summary className="cursor-pointer text-[0.9rem] font-medium text-fg">
-            Summary
-          </summary>
-          <p className="mt-2 text-[0.95rem] leading-relaxed text-muted">
-            {fm.summary}
-          </p>
-        </details>
+      {fm.takeaways?.length ? (
+        <Takeaways items={fm.takeaways} />
+      ) : (
+        fm.summary && (
+          <details className="rounded-[4px] border border-border bg-surface px-4 py-3">
+            <summary className="cursor-pointer text-[0.9rem] font-medium text-fg">
+              Summary
+            </summary>
+            <div className="post-summary mt-2 flex flex-col gap-2 text-[0.95rem] leading-relaxed text-muted">
+              <InlineMarkdown source={fm.summary} />
+            </div>
+          </details>
+        )
       )}
 
-      <ArticleBody source={post.content || ""} headings={headings} />
+      <ArticleBody
+        source={post.content || ""}
+        headings={headings}
+        minutes={readingTime}
+        path={`/blogs/${slug}`}
+      />
 
       <footer className="flex flex-col gap-6 pt-8 border-t border-border">
         <div className="flex items-center justify-between gap-4">

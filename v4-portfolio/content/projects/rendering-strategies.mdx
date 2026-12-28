@@ -15,6 +15,10 @@ live: "https://rendering.atharvdange.com"
 cover: "/projects/rendering-strategies.png"
 tagline: "SSG, SSR, CSR, ISR and PPR on plain Node.js"
 description: "Five web rendering strategies built with only Node.js's http module. Every page carries the time its HTML was generated, so you can see when each strategy does its work."
+takeaways:
+  - "All five strategies share one template and differ in when they call it."
+  - "Each page prints when its HTML was generated."
+  - "PPR sends a static page first and streams the dynamic part in after."
 ---
 
 Rendering Strategies is a small server that renders the same list of posts five ways. It uses Node.js's built-in `http` module and no dependencies, so the only thing that changes between pages is when the HTML gets made.

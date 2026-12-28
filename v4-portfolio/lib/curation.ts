@@ -23,7 +23,6 @@ export const CURATED_POST_SLUGS: readonly string[] = [
   "xml-sitemap-generator",
   "understanding-nodejs-architecture",
   "how-javascript-engines-actually-work-a-deep-dive-under-the-hood",
-  "inside-git-how-it-works-and-the-role-of-the-git-folder",
 ];
 
 export function isCuratedPost(slug: string): boolean {

@@ -5,6 +5,11 @@ updatedAt: "2026-10-15"
 featured: true
 description: "A from-first-principles case study on five web rendering strategies (Static Site Generation, Server-Side Rendering, Client-Side Rendering, Incremental Static Regeneration, and Partial Pre-Rendering), built with zero frameworks using Node.js's built-in http module."
 summary: "I built five web rendering strategies from scratch using only Node.js's http module. SSG bakes HTML at build time, SSR renders per request, CSR sends an empty shell to the browser, ISR adds a staleness clock to SSG, and PPR combines build-time and request-time rendering on the same page. Each strategy decides when and where to call the same render function."
+takeaways:
+  - "Every strategy decides when and where to call the same render function."
+  - "SSG renders at build time, SSR on each request, and CSR in the browser."
+  - "ISR adds a staleness clock to SSG."
+  - "PPR puts build-time and request-time rendering on the same page."
 ---
 
 <Callout type="info">

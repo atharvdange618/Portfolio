@@ -22,6 +22,11 @@ links:
 cover: "/projects/michi.png"
 tagline: "a React router rebuilt from first principles"
 description: "A client-side router built from the History API up. Ten slices cover route matching, nested layouts, data loaders, error boundaries, prefetching, typed search params, file-based routing and route ranking."
+takeaways:
+  - "The router has no runtime dependencies and grew one feature at a time."
+  - "Routes are ranked by specificity, so declaration order doesn't matter."
+  - "Each navigation gets an ID, and results from older ones are dropped."
+  - "Types generated from route files catch invalid paths at compile time."
 ---
 
 I had used React Router and TanStack Router in production for years without knowing what happened between a click and the next render. Michi (道, Japanese for "path") is the router I built to find out.

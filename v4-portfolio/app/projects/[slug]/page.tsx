@@ -6,6 +6,7 @@ import { KindBadge } from "@/components/mdx/KindBadge";
 import { StackTag } from "@/components/mdx/StackTag";
 import { formatDate, extractHeadings } from "@/lib/utils";
 import { ArticleBody } from "@/components/ArticleBody";
+import { Takeaways } from "@/components/Takeaways";
 import { BackLink } from "@/components/BackLink";
 import { notFound } from "next/navigation";
 import Image from "next/image";
@@ -146,6 +147,8 @@ export default async function ProjectPage({
 
         <div className="flex flex-wrap items-center gap-3">{projectLinks}</div>
 
+        <Takeaways items={fm.takeaways} title="Highlights" />
+
         {fm.cover && (
           <Image
             src={fm.cover}
@@ -175,7 +178,12 @@ export default async function ProjectPage({
         </div>
       </header>
 
-      <ArticleBody source={project.content || ""} headings={headings} />
+      <ArticleBody
+        source={project.content || ""}
+        headings={headings}
+        minutes={readingTime}
+        path={`/projects/${slug}`}
+      />
 
       <footer className="flex flex-wrap items-center justify-between gap-4 pt-8 border-t border-border">
         <BackLink href="/projects">all projects</BackLink>

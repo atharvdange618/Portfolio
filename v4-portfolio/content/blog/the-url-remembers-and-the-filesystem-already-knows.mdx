@@ -15,6 +15,10 @@ tags:
 featured: true
 description: "Two slices, one underlying idea: stop hand-maintaining information that already lives somewhere else. Search params turn the URL into a typed, first-class data source instead of a string every component re-parses. Codegen turns the routes folder into the single source of truth for the route tree, instead of a hand-wired array someone has to keep in sync by hand."
 summary: "Continuing the Michi router series - after error boundaries and prefetch (slice 5-6), this post covers typed search params and file-based codegen. Search params turn query strings into first-class typed data with a two-step parse/validate pipeline, while a dormant cache bug gets exposed and fixed. Codegen reads the filesystem's folder structure and AST exports to generate the route tree automatically, eliminating hand-wired route arrays."
+takeaways:
+  - "Search params go through a parse step and a validate step to become typed data."
+  - "Adding them exposed a cache bug that had been hiding."
+  - "Codegen reads the folder structure and file exports to build the route tree."
 ---
 
 The last post covered error boundaries and prefetch on hover - containing failure, and getting a head start before a click even lands. Both of those slices reused machinery that already existed. This post covers two slices that do something slightly different: they take information that used to live only inside a developer's head, or only inside hand-written code, and move it somewhere the computer can read it directly.

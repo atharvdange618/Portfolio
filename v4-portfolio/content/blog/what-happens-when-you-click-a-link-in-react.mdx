@@ -4,6 +4,10 @@ publishedAt: "2026-06-12"
 featured: true
 description: "I'm building a client-side router from scratch to understand what React Router and TanStack Router do under the hood. This post walks through what I've found so far: the History API that makes navigation work without reloads, why useState breaks in concurrent mode, how route patterns become regex, and the `useSyncExternalStore` hook that ties it all together."
 summary: "I built a client-side router from scratch to understand TanStack and React Router internals. The History API changes URLs without page reloads. Route patterns get compiled into regex for matching. useState breaks in concurrent mode because it can tear across renders. useSyncExternalStore is the hook that solves this by subscribing to the router's external state and guaranteeing consistency."
+takeaways:
+  - "The History API changes the URL without reloading the page."
+  - "Route patterns compile into regular expressions for matching."
+  - "useSyncExternalStore keeps every component on the same router state, where useState can tear."
 ---
 
 I've used React Router and TanStack Router in production for last 1-2 years. They work great. But I never really understood _how_ they work. The internals underneath all of it. What happens between the click and the render. How does the URL change without a reload. How does a pattern like `/user/$id` turn into something that actually matches `/user/atharv`. What keeps two components from seeing different URLs in the same render pass.

@@ -8,7 +8,9 @@ import { ArticleBody } from "./ArticleBody";
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), "utf8");
 
 async function article(headings: TocItem[]): Promise<string> {
-  const { prelude } = await prerender(createElement(ArticleBody, { source: "Hello", headings }));
+  const { prelude } = await prerender(
+    createElement(ArticleBody, { source: "Hello", headings, minutes: 10, path: "/blogs/hello" }),
+  );
   return new Response(prelude).text();
 }
 
@@ -24,15 +26,16 @@ describe("mobile layout", () => {
     expect(flow).toMatch(/\.home-art\.is-inline\s*\{[^}]*position: absolute/);
   });
 
-  it("offers a collapsible table of contents on smaller screens", async () => {
+  it("offers a reading bar with the sections on smaller screens", async () => {
     const html = await article([
       { id: "one", text: "One", level: 2 },
-      { id: "two", text: "Two", level: 3 },
+      { id: "two", text: "Two", level: 2 },
     ]);
-    const toc = html.match(/<details[^>]*xl:hidden[^>]*>(.*?)<\/details>/)?.[1] ?? "";
-    expect(toc).toContain("On this page");
-    expect(toc).toContain('href="#one"');
-    expect(toc).toContain('href="#two"');
+    const bar = html.match(/<div data-reading-bar=""[^>]*xl:hidden[^>]*>(.*?)<\/nav>/)?.[1] ?? "";
+    expect(bar).toContain("On this page");
+    expect(bar).toContain("10 min left");
+    expect(bar).toContain('href="#one"');
+    expect(bar).toContain('href="#two"');
   });
 
   it("skips the collapsible table of contents for a single heading", async () => {

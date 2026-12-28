@@ -16,6 +16,11 @@ tags:
 featured: true
 description: "What I learned building Mekiki, my first AI agent: an npm package advisor that kept giving wrong answers. Each time, the traces showed the model doing its best with bad input, a missing date, or a rule I had written badly."
 summary: "I built Mekiki, an agent that recommends npm packages, to learn how agents actually work. It runs a tool calling loop with two tools that read the npm registry, and every run is traced with neatlogs. Almost every wrong answer came from what the tools handed the model: a search that cut off the right package, download counts that rewarded bundled dependencies, and a model with no idea what today's date was. Fetching more results, letting the model propose packages while the tools verify them, and computing package age in code each fixed one problem. The last fix made main picks perfect and broke the alternatives, which taught me more than the fixes that worked."
+takeaways:
+  - "Mekiki recommends npm packages with a tool calling loop and two tools that read the npm registry."
+  - "Most wrong answers came from the tools: search cut off the right package, and download counts rewarded bundled dependencies."
+  - "The model didn't know today's date, so I computed package age in code."
+  - "The last fix made the main picks perfect and broke the alternatives."
 ---
 
 I had used LLMs for years without ever building an agent. Before a hackathon, I wanted to know what an agent actually is once you strip away the marketing, so I built a small one: Mekiki, an npm package advisor. You ask it which library to use, it looks up real data from the npm registry, and it answers with one pick and up to two alternatives. Mekiki (目利き) is Japanese for a trained eye that can judge quality at a glance, which turned out to be the hard part.

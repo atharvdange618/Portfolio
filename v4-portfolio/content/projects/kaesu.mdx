@@ -28,6 +28,11 @@ links:
 cover: "/projects/kaesu.png"
 tagline: "splits shared bills and settles them over UPI"
 description: "A shared expense ledger for roommates and friends. Log bills as they happen, split them equally or by exact paise, settle through UPI with a confirm step, and see the fewest transfers that clear the ledger."
+takeaways:
+  - "Every amount is stored as a whole number of paise."
+  - "Idempotency keys keep a retried request from logging an expense twice."
+  - "Settlements are recorded only after you confirm the UPI payment."
+  - "Recurring bills log once per due date, even if the scheduler runs again."
 ---
 
 Kaesu is a shared expense ledger for roommates and friends. One person pays a bill, Kaesu splits it among the people who shared it, and the ledger always answers who owes whom, and how much. It is an Android app with an Express API and a single SQLite file behind it.

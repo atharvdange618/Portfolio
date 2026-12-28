@@ -22,6 +22,10 @@ live: "https://sitemap.atharvdange.com"
 cover: "/projects/xml-sitemap-generator.png"
 tagline: "sitemaps for apps that render in the browser"
 description: "A production-grade web crawler and sitemap discovery engine with background job processing, real-time progress streaming, and intelligent CSR/SSR detection for creating SEO-compliant XML sitemaps."
+takeaways:
+  - "Each page is fetched over HTTP first and sent to Puppeteer only if it looks client-rendered."
+  - "Crawls run as background jobs on a BullMQ queue."
+  - "A browser pool reuses Puppeteer instances to keep memory in check."
 ---
 
 XML Sitemap Generator is a web crawler and sitemap discovery engine that creates SEO-compliant XML sitemaps for both static and dynamically rendered websites.

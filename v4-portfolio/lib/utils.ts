@@ -30,15 +30,12 @@ export interface TocItem {
   level: 2 | 3;
 }
 
+// Follows github-slugger, which rehype-slug uses for the rendered heading IDs.
 function slugify(text: string): string {
   return text
     .toLowerCase()
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/<[^>]+>/g, "")
-    .replace(/[^\w\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "");
+    .replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, "")
+    .replace(/ /g, "-");
 }
 
 export function extractHeadings(markdown: string): TocItem[] {
@@ -46,15 +43,32 @@ export function extractHeadings(markdown: string): TocItem[] {
   const usedIds = new Set<string>();
   const lines = markdown.split("\n");
 
+  let fence: string | null = null;
+
   for (const line of lines) {
+    const marker = line.match(/^\s*(`{3,}|~{3,})/)?.[1];
+    if (marker) {
+      if (!fence) fence = marker;
+      else if (marker[0] === fence[0] && marker.length >= fence.length) fence = null;
+      continue;
+    }
+    if (fence) continue;
     const match = line.match(/^(#{2,3})\s+(.+)/);
     if (match) {
       const level = match[1].length as 2 | 3;
       const text = match[2]
-        .replace(/\*\*([^*]+)\*\*/g, "$1")
-        .replace(/\*([^*]+)\*/g, "$1")
-        .replace(/`([^`]+)`/g, "$1")
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .split(/(`[^`]+`)/)
+        .map((part, i) =>
+          i % 2
+            ? part.slice(1, -1)
+            : part
+                .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+                .replace(/<[^>]+>/g, "")
+                .replace(/\*\*([^*]+)\*\*/g, "$1")
+                .replace(/\*([^*]+)\*/g, "$1")
+                .replace(/(^|\W)_([^_]+)_(?=\W|$)/g, "$1$2"),
+        )
+        .join("")
         .trim();
       const baseId = slugify(text);
       let id = baseId;

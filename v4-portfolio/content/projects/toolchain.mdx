@@ -21,6 +21,10 @@ live: "https://www.npmjs.com/package/@atharvdange/toolchain"
 cover: "/projects/toolchain.png"
 tagline: "linting and strict TypeScript in one command"
 description: "A CLI that sets up oxlint, Prettier, Husky, commitlint and strict TypeScript 7 in Next.js, React, Expo, Express and plain TypeScript projects, then keeps those configs current without wiping local edits."
+takeaways:
+  - "init records a hash of every config entry it writes."
+  - "update compares that record, the file on disk and the new output before changing anything."
+  - "It refuses stacks it can't check."
 ---
 
 Toolchain is the setup I wanted for every TypeScript project I start. One command detects the framework and package manager, writes the lint, format, hook and commit configs, and installs what they need.

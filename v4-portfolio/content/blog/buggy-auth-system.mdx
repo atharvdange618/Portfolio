@@ -4,6 +4,11 @@ publishedAt: "2026-04-18"
 featured: true
 description: "A deliberately flawed JWT auth system, designed as a teaching exercise to surface the security holes, race conditions, and missing edge cases that survive a first-pass auth design."
 summary: "I intentionally built a broken JWT auth system to see what class of issues a well-intentioned but imperfect design would contain. The review surfaced security holes like missing token rotation, race conditions on concurrent refresh requests, and edge cases around token revocation. Building it wrong first teaches more than building it right from the start."
+takeaways:
+  - "I built a flawed JWT auth system on purpose and reviewed each endpoint."
+  - "Checking a condition and then writing must be one atomic step, or two requests can race."
+  - "Response times leak information even when error messages match."
+  - "Token rotation, revocation and concurrent refreshes each need explicit handling."
 ---
 
 Here's the setup: I had an assignment to deepen my understanding of auth systems. Instead of building a correct one and explaining it, I took a different approach. I designed a complete JWT auth system with real-looking flows, real endpoints, and real security decisions. Then I had it reviewed. The goal was to find what kind of issues a well-intentioned but imperfect auth design would produce, and to write those issues up so that when you build your own system, you know what to look for.

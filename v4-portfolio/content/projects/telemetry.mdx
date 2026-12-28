@@ -25,6 +25,10 @@ live: "https://usetelemetry.vercel.app"
 cover: "/projects/telemetry.png"
 tagline: "cookieless, open-source web analytics"
 description: "Privacy-first, open-source web analytics. A cookieless tracker of about 3KB reports page views, visitors, referrers, goals, funnels, retention cohorts, and Core Web Vitals. Visitor IDs are salted hashes that rotate every quarter, and the raw IP is never stored. 7 people have signed up and registered 10 sites, including this portfolio."
+takeaways:
+  - "The server builds visitor IDs from a salted hash, so the tracker needs no cookies."
+  - "A shared CORS policy once trusted every tenant's domain, so I split it in two."
+  - "The dashboard computes its numbers from raw events on each load."
 ---
 
 Telemetry is web analytics I built and run myself. You paste one script tag, and the dashboard shows page views, unique visitors, referrers, UTM campaigns, goals, funnels, weekly retention cohorts, scroll depth, outbound clicks, and Core Web Vitals from real sessions. It sets no cookies, so there is no cookie banner to ship for it.

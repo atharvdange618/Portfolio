@@ -4,6 +4,11 @@ publishedAt: "2026-09-23"
 featured: true
 description: "A concept by concept walkthrough of what happens inside a modern LLM: tokenization, embeddings, RoPE, attention, induction heads, multi-head attention with GQA, the feed-forward network, residual streams, and next-token prediction. Written up after working through the mechanics until every piece made sense."
 summary: "I went through the transformer piece by piece to understand what happens between a prompt and a response. Text becomes subword tokens, and each token becomes a vector through an embedding matrix. Attention lets each token pull context from the tokens before it using Query, Key, and Value projections, and RoPE rotates the Queries and Keys so the model knows how far apart two tokens are. Multi-head attention runs many of these passes in parallel, and Grouped-Query Attention shares Key/Value heads to shrink the memory cost. Much of a model's factual recall seems to happen in the feed-forward network. Residual connections and normalization are what make stacking dozens of layers trainable. The last token's vector gets scored against the whole vocabulary, softmax turns the scores into probabilities, and the model samples one token at a time. Open models like LLaMA publish this exact recipe, and everything public about GPT and Claude points to the same skeleton. What differs is the weights, the configuration, and the post-training."
+takeaways:
+  - "Text is split into tokens, and each token becomes a vector."
+  - "Attention lets a token pull context from earlier ones, and RoPE tells the model how far apart they are."
+  - "Much of a model's factual recall seems to live in the feed-forward network."
+  - "The model scores the whole vocabulary and samples one token at a time."
 ---
 
 I use LLMs every day, but I had never worked out what happens between typing a prompt and watching the response stream back. I wanted the mechanism, not the marketing version: what a token is, what a vector does with 4,000 numbers in it, why attention is called attention, and why every model card mentions RoPE and RMSNorm as if you already know what they are.

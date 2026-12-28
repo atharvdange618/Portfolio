@@ -24,6 +24,10 @@ links:
 cover: "/projects/kleis-oidc.png"
 tagline: "an OpenID Connect provider built from scratch"
 description: "Built a production-grade OpenID Connect identity provider from scratch - implemented the OAuth 2.0 Authorization Code Flow with PKCE, RS256 asymmetric JWT signing, automatic refresh token rotation with theft detection, and shipped a plug-and-play Next.js SDK for client apps."
+takeaways:
+  - "I wrote the OAuth 2.0 and OpenID Connect endpoints from the specs."
+  - "PKCE protects the authorization code, and tokens are signed with RS256."
+  - "Refresh tokens work once, and reusing one is treated as theft."
 ---
 
 Kleis OIDC is a custom OpenID Connect (OIDC) Identity Provider and Single Sign-On (SSO) engine. No third-party auth frameworks, no abstraction layers over the protocol. Every cryptographic handshake, session verification step, and token lifecycle mechanism is implemented directly. It ships with a Next.js SDK (`@kleis-auth/nextjs`) so client apps can integrate in under 15 lines of code.
