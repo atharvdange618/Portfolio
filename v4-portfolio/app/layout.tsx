@@ -12,22 +12,35 @@ import { TelemetryPageviews } from "@/components/TelemetryPageviews";
 import "./globals.css";
 
 const firaCode = localFont({
-  src: "./fonts/FiraCode.ttf",
+  src: "./fonts/FiraCode.woff2",
   variable: "--font-fira",
   weight: "300 700",
   display: "swap",
+  preload: false,
   fallback: ["monospace"],
 });
 
 const literata = localFont({
-  src: [
-    { path: "./fonts/Literata.woff2", weight: "200 900", style: "normal" },
-    { path: "./fonts/Literata-Italic.woff2", weight: "200 900", style: "italic" },
-  ],
+  src: "./fonts/Literata.woff2",
+  weight: "200 900",
+  style: "normal",
   variable: "--font-literata",
   display: "swap",
   adjustFontFallback: "Times New Roman",
   fallback: ["Georgia", "serif"],
+  declarations: [{ prop: "font-family", value: "literata" }],
+});
+
+// Shares the literata family so italics join it, but loads only where a page uses italics.
+const literataItalic = localFont({
+  src: "./fonts/Literata-Italic.woff2",
+  weight: "200 900",
+  style: "italic",
+  variable: "--font-literata-italic",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [{ prop: "font-family", value: "literata" }],
 });
 
 export const metadata: Metadata = {
@@ -93,19 +106,13 @@ export default function RootLayout({
       lang="en"
       data-scroll-behavior="smooth"
       data-mode="dark"
-      className={`${firaCode.variable} ${literata.variable}`}
+      className={`${firaCode.variable} ${literata.variable} ${literataItalic.variable}`}
       suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <Script
-          defer
-          src="https://cloud.umami.is/script.js"
-          data-website-id="f3a4ea92-8d39-423d-ae69-deb762fd3b13"
-        />
-        <Script
-          async
-          defer
+          strategy="lazyOnload"
           src="https://usetelemetry.hogyoku.cloud/analytics.js"
           data-tenant-id="cmqtvwrh10000fmgp1ckimoal"
           data-api-key="tlv_1_8O_3O7srBQ84NJC76yg9ORbm59V_F1hP3__rdg0xPRM"

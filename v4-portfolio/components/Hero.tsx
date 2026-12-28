@@ -95,7 +95,8 @@ export function Hero(): ReactElement {
             width={735}
             height={737}
             sizes="96px"
-            priority
+            preload
+            fetchPriority="high"
             className="intro-avatar"
           />
           <div>
