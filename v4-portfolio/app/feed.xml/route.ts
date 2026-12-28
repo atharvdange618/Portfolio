@@ -1,4 +1,5 @@
 import { getAllPosts } from "@/lib/mdx";
+import { CURATED_POST_SLUGS, pickBySlug } from "@/lib/curation";
 
 export const dynamic = "force-static";
 
@@ -14,7 +15,7 @@ function escapeXml(value: string): string {
 }
 
 export function GET() {
-  const items = getAllPosts()
+  const items = pickBySlug(getAllPosts(), CURATED_POST_SLUGS)
     .map((p) => {
       const url = `${baseUrl}/blogs/${p.slug}`;
       return `    <item>

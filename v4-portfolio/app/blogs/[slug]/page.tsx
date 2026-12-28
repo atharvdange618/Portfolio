@@ -1,7 +1,8 @@
 import { getAllPosts, getPostBySlug, hasPost } from "@/lib/mdx";
 import { BlogFrontmatter } from "@/lib/types";
 import { formatDate, extractHeadings } from "@/lib/utils";
-import { CURATED_POST_SLUGS, pickBySlug } from "@/lib/curation";
+import { CURATED_POST_SLUGS, isCuratedPost, pickBySlug } from "@/lib/curation";
+import { SITE_NAME, shareImage } from "@/lib/seo";
 import { ArticleBody } from "@/components/ArticleBody";
 import { BackLink } from "@/components/BackLink";
 import { notFound } from "next/navigation";
@@ -26,6 +27,7 @@ export async function generateMetadata({
   const post = hasPost(slug) ? getPostBySlug(slug) : null;
   if (!post) return {};
   const fm = post.data as BlogFrontmatter;
+  const image = shareImage(fm.cover, fm.title);
   return {
     title: fm.seoTitle ?? fm.title,
     description: fm.description,
@@ -33,26 +35,26 @@ export async function generateMetadata({
     alternates: {
       canonical: `/blogs/${slug}`,
     },
+    ...(!isCuratedPost(slug) && {
+      robots: { index: false, follow: true, googleBot: { index: false, follow: true } },
+    }),
     openGraph: {
       type: "article",
+      locale: "en_US",
+      siteName: SITE_NAME,
       url: `https://www.atharvdange.com/blogs/${slug}`,
       title: fm.seoTitle ?? fm.title,
       description: fm.description,
       publishedTime: fm.publishedAt,
       modifiedTime: fm.updatedAt,
       authors: ["Atharv Dange"],
-      images: [
-        {
-          url: fm.cover ?? "/og-image.png",
-          alt: fm.title,
-        },
-      ],
+      images: [image],
     },
     twitter: {
       card: "summary_large_image",
       title: fm.seoTitle ?? fm.title,
       description: fm.description,
-      images: [fm.cover ?? "/og-image.png"],
+      images: [image],
     },
   };
 }

@@ -12,7 +12,8 @@ export const HOME_POST_SLUGS: readonly string[] = [
   "building-a-custom-e-book-reader-in-react-native-when-libraries-fail-build-your-own",
 ];
 
-// Every post listed on /blogs. Unlisted posts keep their URLs.
+// Every post listed on /blogs and in the sitemap, feed and llms files.
+// Unlisted posts keep their URLs but ask search engines not to index them.
 export const CURATED_POST_SLUGS: readonly string[] = [
   ...HOME_POST_SLUGS,
   "layout-that-persists-and-data-that-arrives-before-you-do",
@@ -24,6 +25,10 @@ export const CURATED_POST_SLUGS: readonly string[] = [
   "how-javascript-engines-actually-work-a-deep-dive-under-the-hood",
   "inside-git-how-it-works-and-the-role-of-the-git-folder",
 ];
+
+export function isCuratedPost(slug: string): boolean {
+  return CURATED_POST_SLUGS.includes(slug);
+}
 
 // Featured in the live section. The grid below shows live links too.
 export const LIVE_PROJECT_SLUGS: readonly string[] = ["kaesu", "shikai", "tabi"];

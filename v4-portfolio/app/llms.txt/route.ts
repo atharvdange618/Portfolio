@@ -1,4 +1,5 @@
 import { getAllPosts, getAllProjects } from "@/lib/mdx";
+import { CURATED_POST_SLUGS, pickBySlug } from "@/lib/curation";
 
 export const dynamic = "force-static";
 
@@ -9,7 +10,7 @@ export function GET() {
     .map((p) => `- [${p.title}](${baseUrl}/projects/${p.slug}): ${p.description}`)
     .join("\n");
 
-  const posts = getAllPosts()
+  const posts = pickBySlug(getAllPosts(), CURATED_POST_SLUGS)
     .map((p) => `- [${p.title}](${baseUrl}/blogs/${p.slug}): ${p.description}`)
     .join("\n");
 

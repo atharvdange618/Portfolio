@@ -1,14 +1,16 @@
 import { getAllProjects } from "@/lib/mdx";
+import { pageMetadata } from "@/lib/seo";
 import { hasProjectArt } from "@/lib/project-art";
 import { ProjectArt } from "@/components/ProjectArt";
 import { ProjectsList } from "@/components/ProjectsList";
 import { BackLink } from "@/components/BackLink";
 import { DayArt } from "@/components/WebArt";
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: "Projects",
+  path: "/projects",
   description: "Things I've built, shipped, and written about.",
-};
+});
 
 export default function ProjectsPage() {
   const projects = getAllProjects();

@@ -1,15 +1,16 @@
 import { getAllPosts } from "@/lib/mdx";
+import { pageMetadata } from "@/lib/seo";
 import { CURATED_POST_SLUGS, pickBySlug } from "@/lib/curation";
 import { BlogList } from "@/components/BlogList";
 import { BackLink } from "@/components/BackLink";
 import { DayArt } from "@/components/WebArt";
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: "Blogs",
-  alternates: { canonical: "/blogs" },
+  path: "/blogs",
   description:
     "Writing on JavaScript & Web fundamentals, frameworks, tools and software engineering",
-};
+});
 
 export default function BlogPage() {
   const posts = pickBySlug(getAllPosts(), CURATED_POST_SLUGS);

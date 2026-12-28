@@ -1,5 +1,6 @@
 import { MetadataRoute } from "next";
 import { getAllPosts, getAllProjects } from "@/lib/mdx";
+import { CURATED_POST_SLUGS, pickBySlug } from "@/lib/curation";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = "https://www.atharvdange.com";
@@ -11,7 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: route === "" ? 1.0 : 0.8,
   }));
 
-  const posts = getAllPosts();
+  const posts = pickBySlug(getAllPosts(), CURATED_POST_SLUGS);
   const blogRoutes = posts.map((post) => ({
     url: `${baseUrl}/blogs/${post.slug}`,
     lastModified: new Date(post.updatedAt || post.publishedAt || new Date()),

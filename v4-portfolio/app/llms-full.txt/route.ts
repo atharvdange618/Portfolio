@@ -4,6 +4,7 @@ import {
   getPostBySlug,
   getProjectBySlug,
 } from "@/lib/mdx";
+import { CURATED_POST_SLUGS, pickBySlug } from "@/lib/curation";
 
 export const dynamic = "force-static";
 
@@ -15,7 +16,7 @@ export function GET() {
       `## ${p.title}\n\nURL: ${baseUrl}/projects/${p.slug}\nStack: ${p.stack.join(", ")}\n\n${getProjectBySlug(p.slug).content.trim()}`,
   );
 
-  const posts = getAllPosts().map(
+  const posts = pickBySlug(getAllPosts(), CURATED_POST_SLUGS).map(
     (p) =>
       `## ${p.title}\n\nURL: ${baseUrl}/blogs/${p.slug}\nPublished: ${p.publishedAt}\n\n${getPostBySlug(p.slug).content.trim()}`,
   );

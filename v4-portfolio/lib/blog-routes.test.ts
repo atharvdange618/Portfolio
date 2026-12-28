@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import config from "../next.config";
 import aliases from "../content/blog-redirects.json";
 import { getAllPosts, getPostBySlug } from "./mdx";
+import { isCuratedPost } from "./curation";
 import sitemap from "../app/sitemap";
 import { GET as feed } from "../app/feed.xml/route";
 import { GET as llms } from "../app/llms.txt/route";
@@ -73,17 +74,18 @@ describe("blog URL migration", () => {
     }
   });
 
-  it("publishes every canonical post through the sitemap, RSS, and text indexes", async () => {
+  it("publishes only curated posts through the sitemap, RSS, and text indexes", async () => {
     const urls = sitemap().map((entry) => entry.url);
     const rss = await feed().text();
     const index = await llms().text();
     const text = await fullText().text();
     for (const post of getAllPosts()) {
       const url = `https://www.atharvdange.com/blogs/${post.slug}`;
-      expect(urls).toContain(url);
-      expect(rss).toContain(`<link>${url}</link>`);
-      expect(index).toContain(url);
-      expect(text).toContain(url);
+      const listed = isCuratedPost(post.slug);
+      expect(urls.includes(url), post.slug).toBe(listed);
+      expect(rss.includes(`<link>${url}</link>`), post.slug).toBe(listed);
+      expect(index.includes(`(${url})`), post.slug).toBe(listed);
+      expect(text.includes(`URL: ${url}\n`), post.slug).toBe(listed);
     }
     expect(/\.com\/blog(?:\/|<|\s)/.test([urls.join("\n"), rss, index].join("\n"))).toBe(false);
   });

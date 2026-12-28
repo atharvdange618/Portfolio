@@ -5,6 +5,7 @@ import { Footer } from "@/components/Footer";
 import { CornerWeb } from "@/components/WebArt";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { themeScript } from "@/lib/theme";
+import { DEFAULT_SHARE_IMAGE } from "@/lib/seo";
 import { CodeCopyButtonInitializer } from "@/components/mdx/CodeCopyButtonInitializer";
 import { MermaidInitializer } from "@/components/mdx/MermaidInitializer";
 import { TelemetryPageviews } from "@/components/TelemetryPageviews";
@@ -57,21 +58,14 @@ export const metadata: Metadata = {
     title: "Atharv Dange - Full Stack Engineer",
     description:
       "Full Stack Engineer and React Native developer shipping production web and mobile apps, developer tools and backend systems.",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1912,
-        height: 962,
-        alt: "Atharv Dange - Full Stack Engineer Portfolio",
-      },
-    ],
+    images: [DEFAULT_SHARE_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: "Atharv Dange - Full Stack Engineer",
     description:
       "Full Stack Engineer and React Native developer shipping production web and mobile apps, developer tools and backend systems.",
-    images: ["/og-image.png"],
+    images: [DEFAULT_SHARE_IMAGE],
   },
   robots: {
     index: true,

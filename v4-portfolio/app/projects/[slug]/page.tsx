@@ -12,6 +12,7 @@ import Image from "next/image";
 import { FaGithub } from "react-icons/fa6";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { safeJsonLd } from "@/lib/json-ld";
+import { SITE_NAME, shareImage } from "@/lib/seo";
 import { RiExternalLinkFill } from "react-icons/ri";
 
 const linkClass =
@@ -33,6 +34,7 @@ export async function generateMetadata({
   const project = hasProject(slug) ? getProjectBySlug(slug) : null;
   if (!project) return {};
   const fm = project.data as ProjectFrontmatter;
+  const image = shareImage(fm.cover, fm.title);
   return {
     title: fm.title,
     description: fm.description,
@@ -41,23 +43,18 @@ export async function generateMetadata({
     },
     openGraph: {
       type: "website",
+      locale: "en_US",
+      siteName: SITE_NAME,
       url: `https://www.atharvdange.com/projects/${slug}`,
       title: fm.title,
       description: fm.description,
-      images: [
-        {
-          url: "/og-image.png",
-          width: 1912,
-          height: 962,
-          alt: fm.title,
-        },
-      ],
+      images: [image],
     },
     twitter: {
       card: "summary_large_image",
       title: fm.title,
       description: fm.description,
-      images: ["/og-image.png"],
+      images: [image],
     },
   };
 }
