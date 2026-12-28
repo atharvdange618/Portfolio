@@ -1,0 +1,209 @@
+---
+title: "Shikai"
+status: "active"
+kind: "product"
+featured: true
+stack:
+  - "Expo"
+  - "React Native"
+  - "TypeScript"
+  - "Expo Router"
+  - "TanStack Query"
+  - "Zustand"
+  - "Axios"
+  - "React Native Reanimated"
+  - "React Native Gesture Handler"
+  - "Shopify FlashList"
+  - "Shopify React Native Skia"
+  - "React Native MMKV"
+  - "React Native WebView"
+  - "Expo SecureStore"
+  - "Expo Image"
+  - "Expo Haptics"
+  - "React Native SVG"
+  - "React Native Android Widget"
+  - "Pele"
+  - "Expo Updates"
+  - "Expo Notifications"
+  - "Sentry"
+  - "Vitest"
+startedAt: "2026-04-06"
+updatedAt: "2026-12-16"
+github: "https://github.com/atharvdange618/Shikai"
+live: "https://shikaihq.atharvdange.com"
+links:
+  - label: "play store"
+    href: "https://play.google.com/store/apps/details?id=com.atharvdange618.Shikai"
+cover: "/projects/shikai-og.png"
+tagline: "a read-only GitHub client for Android"
+description: "A read-only GitHub client for Android. Browse repos, read code and pull requests, follow contributions, and get alerts for review requests, mentions, and assignments without write actions."
+---
+
+Shikai is a mobile-first GitHub companion for Android. It gives you a read-only view of your GitHub presence: repos, contribution graphs, activity feeds, pull requests, notifications, and a shareable profile card. No merge buttons, no issue creation, no accidental taps on a tiny screen.
+
+GitHub's official app is good for collaboration. It is not great for just checking in. Shikai fills that gap.
+
+The name _Shikai_ (視界) means "field of vision" in Japanese. The idea is simple: see your work and your progress without distractions.
+
+## The Challenge
+
+GitHub's mobile app lets you review PRs, triage issues, and manage notifications. It is built for doing work. I wanted something different: a place to check your contribution streak, glance at pinned repos, or pull up your profile at a meetup without worrying about accidentally closing an issue.
+
+- **Track progress**: See your contribution graph and maintain your streak.
+- **Share your profile**: Have a clean portfolio card ready for interviews or meetups.
+- **Monitor repos**: Keep tabs on projects without the pressure of taking action.
+- **Just look**: A read-only space to appreciate what you have built.
+
+I was the sole developer and designer on this. UI/UX, React Native implementation, OAuth proxy deployment, the whole thing.
+
+<Callout type="info">
+  **Read-only by design.** No repo writes, no merge buttons, no issue creation,
+  no PR reviews. With a notification token you can mark notifications as read,
+  and that is the only write the app makes. Everything else is a viewing space.
+</Callout>
+
+## The Solution
+
+Shikai is read-only by design. No repo writes, no merge buttons, and the only write is marking notifications read with a PAT. You open it, browse, and nothing bad happens.
+
+### Core Features
+
+- **Overview Dashboard**: A 52-week contribution heatmap rendered with React Native Skia, pinned repositories with live stats, an activity feed from users you follow, and Your work with review requests, assignments, authored issues and pull requests, and mentions.
+- **Repository Management**: Filters, stats, language breakdowns, contributor lists, commit history per branch, blame and per-file history, repo insights, Actions workflow runs with job logs, releases with changelogs and assets, compare between any two refs, and a Discussions viewer. Stats open the commit list, forks, and stargazers.
+- **File Explorer**: A full-screen file tree with branch selection. Read code on-device with syntax highlighting, line numbers that stay visible while scrolling horizontally, a wrap toggle, and blame highlighting across commit ranges. Markdown, SVG, PDF, and video previews open in the app.
+- **Pull Requests and Issues**: A pull request opens on an overview with state, branches, checks, reviews, description, and conversation. Files, review threads, commits, and checks each open on their own screen, page through large PRs, and return to the same scroll position. Review comments show their diff hunk inline, timelines merge events in order, reactions appear under bodies, and changed files open as full-screen diffs.
+- **Global Search**: Search repos, users, issues, and topics. Issue and pull request lists filter loaded rows as you type, then sweep more pages in the background.
+- **Notifications**: Filtered by type (review requests, mentions, assignments, CI activity). Mark-as-read and background alerts require a PAT. Turn on Notification alerts and Shikai checks GitHub about every 15 minutes, then posts alerts that name who acted, the repository, number and title, and a short quote of the latest comment or review when available.
+- **Saved Repos**: GitHub Stars plus a local Watchlist, both searchable and persisted offline.
+- **User Profiles**: Browse any GitHub user's profile, top repos, contribution stats, followers, following, and gists.
+- **Profile Card**: A 3D-interactive card you can share at meetups or in interviews.
+- **Android Widget**: Contribution streak with longest streak and recent activity on your home screen. It keeps its data when a refresh fails and redraws when resized.
+- **5 Themes**: Light, Dark, Tokyo Night, Dracula, Atom One. The chosen theme survives Clear cache.
+- **Offline Support**: MMKV-backed disk caching with 24-hour persistence. Mermaid diagrams in cached Markdown render on device with Pele, and an offline banner appears when connectivity drops.
+- **Security Module**: A Kotlin Expo module that checks for root, debuggers, and developer options at boot. Rooted devices stay blocked; a developer can override a debugger or developer-options block after accepting a risk warning.
+- **GitHub URL Deep Links**: Opening or sharing a github.com link (repo, issue, PR tab, commit, compare, release, file, folder) routes straight into the matching in-app screen. File and folder links keep the linked branch, tag, or commit, and `#L` anchors highlight the exact line.
+- **Crash and Performance Monitoring**: Anonymous crash reports, sampled performance data, and meaningful GitHub API failures sent to Sentry, with GitHub tokens stripped from every report and usernames removed from endpoint tags. Off in development.
+
+## Design Philosophy
+
+Three ideas drove the design:
+
+1. **Read-only by design**: No repo write actions means no anxiety. It is a viewing space.
+2. **Mobile-first, native feel**: Touch-optimized scrolling, haptic feedback, fluid animations with Reanimated.
+3. **Right information density**: Card-based layouts group related data. Deeper details appear on demand, not all at once.
+
+## Technical Architecture and Decisions
+
+- **State and data**: TanStack Query for server state (caching, background refetching). Zustand for client state (auth tokens, sign-in state, watchlist). TanStack Query persists to MMKV with a 24-hour max age. Individual queries set their own stale times. Stale time controls background refetch frequency (5min default). Persist max age controls how long data survives offline (24h). They serve different purposes. MMKV was chosen over AsyncStorage because it is synchronous and ~30x faster; a thin async wrapper makes it compatible with TanStack Query's persister.
+- **Navigation**: Expo Router, file-based. Tabs layout (Overview, Repos, Search, Profile) with stack screens for repo details, user profiles, and settings.
+- **Runtime**: Expo SDK 58 on React Native 0.88, upgraded from SDK 54 in three hops. Cold start on a release build dropped from 911 ms to 667 ms, and memory from 266 MB to 236 MB.
+- **UI and animations**: Reanimated and Gesture Handler for 60fps animations on the UI thread. FlashList for large lists. Skia for the contribution heatmap.
+- **Prefetching**: A `lib/prefetch.ts` module with a 3-layer architecture (detailed in Challenges).
+- **Dual API**: REST for most data (repos, commits, issues, PRs, notifications, files). GraphQL for contribution graphs, pinned repos, and aggregate stats where it avoids over-fetching.
+- **Why not Octokit?**: GitHub's official `@octokit/rest` is built for Node.js and browsers. In React Native, a thin axios wrapper was simpler: one client handles both REST and GraphQL, custom interceptors track rate limits globally and sign out only when the session token gets a 401, and the same auth path serves both GitHub App tokens and PATs without Octokit's plugin adapters. The bundle is also smaller (~15KB vs ~50KB+).
+
+```ascii
+┌──────────────┐
+│     User     │
+│  Interaction │
+└──────┬───────┘
+       │
+       ▼
+┌──────────────────┐     TanStack Query      ┌─────────────────┐
+│  Custom Hooks    │────────(caching)──────> │  Query Client   │
+│  (45 hooks in    │                         │  (5min default  │
+│   hooks/)        │                         │   stale, 24h    │
+└──────┬───────────┘                         │   persist)      │
+       │                                     └────────┬────────┘
+       │                                              │
+       │ Axios Request / fetchWithPAT                 │
+       ▼                                              │
+┌──────────────────┐                                  │
+│  GitHub REST/    │                                  │
+│  GraphQL APIs    │<─────── Refetch if stale ────────┘
+└──────────────────┘
+       │
+       ▼
+┌──────────────────┐
+│  MMKV On-Disk    │
+│  Persistence     │
+└──────────────────┘
+```
+
+## Challenges and Learnings
+
+### 1. GitHub's Dual APIs
+
+GitHub has both REST and GraphQL APIs, and the docs are not always clear about which one to use for what. REST handles most of the data in Shikai: repos, commits, issues, PRs, file content, notifications. GraphQL handles contribution graphs, pinned repos, and aggregate stats. The trick was figuring out where GraphQL saves requests (fetching exactly the fields you need in one call) versus where REST is simpler and better documented.
+
+### 2. The 3-Layer Prefetch Architecture
+
+I wanted screens to feel instant. To get there, I built a prefetch system in `lib/prefetch.ts` with three layers:
+
+**Layer 1: Route prefetching.** Expo Router's `router.prefetch()` warms screen transitions before they happen. Tap a repo card, and the route registers for prefetch so the navigator does not block on setup.
+
+**Layer 2: Component-level data prefetching.** Functions like `prefetchRepoDetails`, `prefetchProfile`, and `prefetchOverview` fire when components mount or interactions occur. The tab layout prefetches profile and overview data on mount. Search results prefetch repo details as soon as they appear. Pinned repo cards prefetch the full repo data on press.
+
+**Layer 3: Cascading prefetches.** Data dependencies chain together. `prefetchFileTree` checks if the default branch is already in cache; if not, it fetches the repo first, then chains the file tree request. `prefetchCommonFiles` batch-prefetches up to 3 common files (README, package.json, etc.) in parallel. `prefetchRepoCommits` prefetches the first page of commits while the user is still on the repo detail screen.
+
+By the time a screen renders, TanStack Query has the data and the UI paints from cache.
+
+### 3. The File Explorer
+
+I wanted users to read actual code files on their phones. The file explorer has a recursive tree UI with branch selection, on-device syntax highlighting, and a markdown renderer for READMEs. All of it flows through the prefetch system, so files load from cache instead of the network. I used `@tanstack/highlight` because the native alternatives such as `react-native-syntax-highlighter` are unmaintained, and it tokenizes on device with no extra native dependency. The tokens render into HTML inside a WebView for scrolling, line numbers, and wrap. Files over 5,000 lines or 200,000 characters show as plaintext, because highlighting a minified bundle on the JS thread would freeze taps.
+
+### 4. Authentication: a read-only GitHub App, OAuth, and PATs
+
+Shikai started with Personal Access Token auth. It worked, but asking users to generate a PAT was a bad onboarding experience. Sign-in now uses a GitHub App with fine-grained, read-only permissions and OAuth with PKCE. A classic OAuth App can only ask for broad scopes: reading private repos needs `repo`, which also grants write access. A GitHub App token can read and never write, which matches the app's promise.
+
+The token exchange happens on a Cloudflare Worker that acts as an OAuth proxy, keeping the client secret off the device. You need the proxy because GitHub requires `client_secret` in the token exchange, and you cannot ship that in an APK. The Worker checks `client_id` and the `shikai://` redirect, stores nothing, and is rate limited per IP in the Cloudflare dashboard. Tokens go into `expo-secure-store`.
+
+<Callout type="warning">
+  **Why a Cloudflare Worker proxy?** GitHub's OAuth token exchange requires
+  `client_secret`, which cannot be shipped on a mobile app. The Worker holds the
+  secret server-side and exchanges the authorization code for tokens.
+</Callout>
+
+Notifications and some search endpoints are the exception. GitHub's notifications API does not accept a GitHub App token and needs a PAT with the `notifications` scope. Issue search returns nothing for the app token, and stargazers and private events need more access. PATs stay supported as an optional layer. PAT-based endpoints use the same axios instance with an explicit `Authorization` header; the interceptor fills in the session token only when no header is set. A rejected PAT never signs the user out.
+
+On a 401 from the session token, the axios response interceptor clears auth state and keeps the saved PAT. On the next sign-in, Shikai checks who owns the stored PAT and removes it if the account changed. Sign-in and sign-out clear the MMKV cache and keep the theme, which is a device setting rather than account data.
+
+### 5. The Security Module
+
+I built a native Kotlin Expo module for root detection, debugger detection, and developer-option checks. The app runs these at boot. Rooted devices stay blocked with no override; debuggers and developer options block the app unless a developer accepts a risk warning. The blocking screen rechecks every 10 seconds, so turning a setting off lets the user in without a restart.
+
+<Callout type="error">
+  **Root detection is a cat-and-mouse game.** Determined attackers can bypass
+  any client-side check. The Kotlin module raises the bar significantly, but it
+  does not guarantee security. It protects against casual tampering, not
+  determined adversaries.
+</Callout>
+
+### 6. The Play Store Review Wall
+
+Google Play rejected a release over the OAuth sign-in flow. A reviewer's sandboxed session can't complete the browser redirect and device-verification/2FA prompts that a real user's session sails through, so the sign-in just stalled during review.
+
+The fix was a second, self-contained entry point: a "Sign in with a token" option that accepts a classic or fine-grained PAT with `repo` and `read:user` scopes, validates it directly against the GitHub API, and starts the session without touching a browser at all. It's not the path I expect real users to take, it exists so a reviewer (or anyone without OAuth access) has a way in that never depends on GitHub's own auth UI. Both paths converge on the same `finalizeSession()` call, so the rest of the app has no idea which one ran.
+
+### 7. Pull Requests as Separate Screens
+
+A large pull request does not fit on one phone screen. Shikai opens a PR on an overview with state, branches, a short check and review summary, the description, and the conversation. Files, review threads, commits, and checks each get their own screen. Each list pages through GitHub's data and shows how many items are loaded out of the total, so a PR with hundreds of files stays usable. A review thread opens with its diff hunk and every reply, and a commit's SHA badge copies the full SHA.
+
+The navigation detail that took the most care was keeping place. Back returns to the same scroll position, an expanded check group stays expanded, and a shared link to a PR's files, commits, or checks tab opens that screen directly instead of dropping the user on the overview.
+
+### 8. Alerts That Say Who Acted
+
+GitHub's notifications API returns a reason and a subject, not the person or the comment. A background alert that only repeats "Review requested: owner/repo #12" makes you open the app to find out whether it matters. Shikai polls the thread after noticing a change and enriches the alert with the latest comment, review, or failed check, so the notification leads with who acted and quotes what they wrote. The enrichment is capped at three fetches per poll, skipped while rate limited, and a failed fetch costs the detail, never the alert.
+
+## Results
+
+<Callout type="info">
+  **A GitHub viewer, not a GitHub manager.** Shikai fills a gap the official app
+  ignores: a calm, read-only space to see your work. Students track contribution
+  streaks. Maintainers monitor engagement. It comes out at interviews and
+  meetups.
+</Callout>
+
+Shikai does what it set out to do: a read-only GitHub dashboard that looks good on Android. Version 1.10.2 is live on the Play Store (December 16, 2026), with 536 Vitest tests covering the prefetch layer, auth flows, deep links, cache behavior, and release screens. Students use it to track contribution streaks. Open-source maintainers use it to monitor community engagement. I have pulled it up at interviews and client demos.
+
+The codebase is at [github.com/atharvdange618/Shikai](https://github.com/atharvdange618/Shikai), and the app site is [shikaihq.atharvdange.com](https://shikaihq.atharvdange.com). Shikai is live on the [Google Play Store](https://play.google.com/store/apps/details?id=com.atharvdange618.Shikai), with release APKs also available on the [GitHub releases page](https://github.com/atharvdange618/Shikai/releases).

@@ -1,0 +1,146 @@
+@reference "./globals.css";
+
+.markdown {
+    @apply w-full min-w-0 text-[1.05rem] leading-[1.75] text-fg;
+    overflow-wrap: break-word;
+}
+
+.markdown a,
+.markdown :not(pre) > code {
+    overflow-wrap: anywhere;
+}
+
+/* Fenced blocks without a language skip the highlighter. */
+.markdown pre:not([data-rehype-pretty-code-figure] pre) {
+    @apply my-7 overflow-x-auto rounded-[4px] border border-border bg-surface px-4 py-4 font-mono text-[0.82rem] leading-[1.7];
+}
+
+.markdown figure[data-frame] pre {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: inherit;
+    line-height: inherit;
+}
+
+.markdown p,
+.markdown ul,
+.markdown ol,
+.markdown blockquote {
+    @apply my-5;
+}
+
+.markdown h2 {
+    @apply text-xl sm:text-[1.4rem] mt-12 mb-4 leading-snug font-semibold text-fg;
+}
+
+.markdown h3 {
+    @apply text-lg mt-8 mb-3 leading-snug text-fg font-semibold;
+}
+
+.markdown ul {
+    @apply ml-5 list-disc marker:text-comment;
+}
+
+.markdown ol {
+    @apply ml-6 list-decimal marker:text-comment;
+}
+
+.markdown li {
+    @apply my-1;
+}
+
+.markdown b,
+.markdown strong {
+    @apply text-fg font-semibold;
+}
+
+.markdown blockquote {
+    @apply border-l-2 border-border pl-5 text-muted;
+}
+
+.markdown a {
+    @apply underline text-fg decoration-comment decoration-1 underline-offset-[0.22em] hover:decoration-fg;
+}
+
+.markdown img {
+    @apply rounded-[4px] border border-border;
+}
+
+.markdown :not(pre) > code {
+    @apply bg-surface text-fg font-mono text-[0.82em] px-1.5 py-0.5 rounded-[3px] border border-border;
+}
+
+.markdown table {
+    @apply w-full border-collapse my-6 text-sm text-left overflow-x-auto block md:table;
+}
+
+.markdown table:not(figure[data-frame] table) :is(th, td) {
+    min-width: 6rem;
+    vertical-align: top;
+}
+
+.markdown table:not(figure[data-frame] table) :is(a, code) {
+    overflow-wrap: break-word;
+}
+
+.markdown th {
+    @apply font-semibold text-fg border-b border-border py-2 px-3 bg-surface;
+}
+
+.markdown td {
+    @apply border-b border-border py-2.5 px-3 text-muted;
+}
+
+.markdown hr {
+    @apply my-10 border-t border-border;
+}
+
+/* mdxcn graphs lay out their own markdown children, so the prose rules above
+   must not reach inside the figure. */
+.markdown figure[data-frame] p,
+.markdown figure[data-frame] li {
+    margin: 0;
+}
+
+.markdown figure[data-frame] ul,
+.markdown figure[data-frame] ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.markdown figure[data-frame] table {
+    display: table;
+    margin: 0;
+}
+
+.markdown figure[data-frame] blockquote {
+    background: transparent;
+    border: 0;
+    padding: 0;
+}
+
+.markdown figure[data-frame] :not(pre) > code {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-size: inherit;
+}
+
+.markdown [data-rehype-pretty-code-figure]:has(pre[data-language="ascii"]) {
+    @apply my-8 rounded-[4px] overflow-hidden;
+    border: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.markdown [data-rehype-pretty-code-figure]:has(pre[data-language="ascii"]) pre {
+    @apply border-none bg-transparent px-5 py-4;
+}
+
+.markdown [data-rehype-pretty-code-figure]:has(pre[data-language="ascii"]) code {
+    @apply text-[11px] sm:text-xs md:text-sm;
+    color: var(--muted);
+    line-height: 1.2;
+}

@@ -1,0 +1,107 @@
+---
+title: "Toolchain"
+status: "active"
+kind: "package"
+featured: true
+stack:
+  - "TypeScript 7"
+  - "Node.js"
+  - "oxlint"
+  - "Prettier"
+  - "Husky"
+  - "commitlint"
+  - "Commander"
+  - "Clack"
+  - "Vitest"
+  - "GitHub Actions"
+startedAt: "2026-05-15"
+updatedAt: "2026-12-13"
+github: "https://github.com/atharvdange618/Toolchain"
+live: "https://www.npmjs.com/package/@atharvdange/toolchain"
+cover: "/projects/toolchain.png"
+tagline: "linting and strict TypeScript in one command"
+description: "A CLI that sets up oxlint, Prettier, Husky, commitlint and strict TypeScript 7 in Next.js, React, Expo, Express and plain TypeScript projects, then keeps those configs current without wiping local edits."
+---
+
+Toolchain is the setup I wanted for every TypeScript project I start. One command detects the framework and package manager, writes the lint, format, hook and commit configs, and installs what they need.
+
+```bash
+pnpm dlx @atharvdange/toolchain init
+```
+
+## The Challenge
+
+Every new repo started with the same chore: pick a linter, wire up Prettier, add Husky, remember the commitlint config, and tighten `tsconfig.json`. Copying configs between repos worked for a week. Then one project drifted, another kept an old rule, and I couldn't tell which setup was current.
+
+Generating files once is easy. The harder part comes later, when the generator improves and a project has already edited its own config.
+
+**My Role:** Sole developer. CLI, detectors, generators, update logic, tests and releases.
+
+## The Solution
+
+### Four commands
+
+- **`init`** adds the toolchain to an existing project. Old ESLint and commitlint configs move to `.bak`, so nothing is lost.
+- **`scaffold`** creates a new project from one of six templates: plain TypeScript, React with Vite, Next.js, Express, a pnpm monorepo or Turborepo.
+- **`doctor`** is read-only. It reports what differs from the current generators and exits 1 when something needs action, which makes it usable in CI.
+- **`update`** applies safe changes and asks before touching anything you edited.
+
+### Configs that fit the project
+
+The detector reads `package.json` and checks for Expo, Next.js, Express and React in that order. React projects get the React and accessibility plugins, Next.js adds its own, and Expo keeps `require()` imports allowed because Metro loads assets that way.
+
+`init` takes the package manager from the launcher that ran it, then from the lockfile. Hooks and scripts are written for npm, pnpm, yarn or bun to match.
+
+## Technical Architecture
+
+```ascii
+CLI (Commander)
+  └─▶ detector ──▶ generators ──▶ plan of entries
+                                     │
+          .toolchain.json ──▶ classify ◀── files on disk
+                                     │
+                     doctor reports / update writes
+```
+
+Each generator produces entries such as a whole config file, a single `package.json` script or one oxlint rule. `init` stores a hash of every entry in `.toolchain.json`, which gets committed with the configs.
+
+## Engineering Deep Dives
+
+### 1. A three-way comparison for config updates
+
+`doctor` and `update` compare three values for each entry: the base recorded in the manifest, what is on disk, and what the generator wants now.
+
+```typescript
+// src/manifest/classify.ts
+if (want !== undefined && disk === want) return 'in-sync';
+// ...
+if (disk === undefined) return base === undefined ? 'missing' : 'removed-locally';
+if (base === undefined) return stricterLocally ? 'local-edit' : 'unknown-origin';
+if (disk === base) return 'stale';
+return want === base || stricterLocally ? 'local-edit' : 'conflict';
+```
+
+Stale and missing entries update on their own. Local edits and deliberate deletions stay as they are. Only conflicts ask for a decision, and `--keep` and `--overwrite` can answer those without a prompt, so an agent can run `update` too. A rule you raised to a stricter severity counts as a local edit, because keeping it loses nothing.
+
+### 2. Refusing stacks it can't check
+
+TypeScript 7 ships without the compiler API that `vue-tsc`, `svelte-check`, `astro check` and `ngc` depend on. Running plain `tsc --noEmit` there would exit 0 while checking none of the component files. So `init` refuses Vue, Nuxt, Svelte, SvelteKit, Astro and Angular, explains why, and writes nothing.
+
+Next.js before 16.5 gets TypeScript 5.9 with a warning, since those versions load `next.config.ts` through an API TypeScript 7 removed.
+
+### 3. Catching breakage that happens upstream
+
+`init` installs the latest release of each tool, so a new major version elsewhere can break users with no change in this repo. A weekly smoke test scaffolds real projects from the packed CLI on two pnpm majors and runs them.
+
+## Trade-offs
+
+- **No cross-file rollback.** `update` writes files one by one and backs up anything it overwrites. A full transaction would add a lot of machinery for a rare failure.
+- **Root only in monorepos.** `doctor` and `update` manage the root toolchain. Workspace problems are reported and left to the owner of each package.
+
+## Results
+
+<Callout type="info">
+  **Published on npm as `@atharvdange/toolchain`.** Version 3.0.1 is current, with 725 downloads in the 30 days to December 26, 2026.
+</Callout>
+
+The CLI has 29 test files, and I use it across my own projects. The source is on [GitHub](https://github.com/atharvdange618/Toolchain) under the MIT license.

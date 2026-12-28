@@ -1,0 +1,113 @@
+---
+title: "Michi"
+status: "active"
+kind: "learning"
+featured: true
+stack:
+  - "TypeScript"
+  - "React 19"
+  - "History API"
+  - "Vite"
+  - "Turborepo"
+  - "pnpm"
+  - "Astro"
+  - "Vitest"
+startedAt: "2026-06-09"
+updatedAt: "2026-09-25"
+github: "https://github.com/atharvdange618/Michi"
+live: "https://michi.atharvdange.com"
+links:
+  - label: "docs"
+    href: "https://michi-docs.vercel.app"
+cover: "/projects/michi.png"
+tagline: "a React router rebuilt from first principles"
+description: "A client-side router built from the History API up. Ten slices cover route matching, nested layouts, data loaders, error boundaries, prefetching, typed search params, file-based routing and route ranking."
+---
+
+I had used React Router and TanStack Router in production for years without knowing what happened between a click and the next render. Michi (道, Japanese for "path") is the router I built to find out.
+
+## The Challenge
+
+A modern router does far more than swap components. It matches URLs, keeps layouts mounted, fetches data before rendering, contains errors and checks paths at compile time. Reading about those features never made the reasons behind them stick.
+
+**My Role:** Sole developer. Router package, demo app, docs site and the write-ups.
+
+## The Solution
+
+I built Michi one slice at a time. Each slice answers a single question and adds to the same core.
+
+| Question | What it added |
+| --- | --- |
+| 1. How does a page change without reloading? | History API |
+| 2. Which route matches this URL? | Params and wildcards |
+| 3. How do layouts survive navigation? | Nested routes and `Outlet` |
+| 4. When should route data load? | Data loaders |
+| 5. What happens when a route fails? | Per-route error boundaries |
+| 6. How can navigation feel instant? | Prefetch on hover |
+| 7. How does state live in the URL? | Typed search params |
+| 8. How do files become routes? | File-based codegen |
+| 9. How do paths get type safety? | Typed routes |
+| 10. Why does `/users/new` beat `/users/$id`? | Route ranking |
+
+## Technical Architecture
+
+```ascii
+app routes on disk ──▶ codegen ──▶ routeTree.gen.ts
+                                         │
+click ──▶ History API ──▶ matcher ──▶ loaders ──▶ router state
+                                         ▲              │
+hover ──▶ prefetch cache ────────────────┘              ▼
+                                          useSyncExternalStore ──▶ React
+```
+
+The router package has zero runtime dependencies. The demo app runs on Vite and React 19, and the docs live at [michi-docs.vercel.app](https://michi-docs.vercel.app).
+
+## Engineering Deep Dives
+
+### 1. Ranking routes by specificity
+
+`/users/new` matches both the static route and `/users/$id`. Michi scores each pattern and tries the highest score first, so the order routes were declared in doesn't matter.
+
+```typescript
+// packages/michi/src/matcher.ts
+const STATIC_SEGMENT = 10;
+const DYNAMIC_SEGMENT = 3;
+const WILDCARD_SEGMENT = 1;
+
+function scoreRoute(path: string): number {
+  if (isLayoutRoute(path)) return Number.MAX_SAFE_INTEGER;
+
+  return path
+    .split("/")
+    .filter(Boolean)
+    .reduce((score, segment) => {
+      if (segment === "*") return score + WILDCARD_SEGMENT;
+      if (segment.startsWith("$")) return score + DYNAMIC_SEGMENT;
+      return score + STATIC_SEGMENT;
+    }, 0);
+}
+```
+
+### 2. Loaders that survive fast clicking
+
+All matched loaders run in parallel, and unchanged routes reuse their data. Each navigation gets an increasing ID. When loaders finish, the router drops the result if a newer navigation has started, so a slow page can't overwrite the one you moved to.
+
+Prefetching reuses that same pipeline. Hovering a link starts the loaders early and keeps the promise in a cache with a 30 second lifetime. The loading state only appears after a second, and once shown it stays for at least half a second to avoid a flash.
+
+### 3. Types from the file system
+
+A codegen step reads the route files and writes `routeTree.gen.ts`. Declaration merging on `RouteRegistry` hands that tree's types to the package, so an invalid path passed to `navigate()` or `Link` fails at compile time.
+
+## What's next
+
+The remaining slices cover redirects, finer-grained subscriptions, view transitions, scroll restoration and cancelling in-flight loaders.
+
+## Results
+
+Ten slices are done, each with a page in the [live demo](https://michi.atharvdange.com). I wrote up the reasoning in five posts:
+
+- [What Actually Happens When You Click a Link in React](/blogs/what-happens-when-you-click-a-link-in-react)
+- [Layouts That Persist and Data That Arrives Before You Do](/blogs/layout-that-persists-and-data-that-arrives-before-you-do)
+- [Per-Route Error Boundaries and Prefetch on Hover](/blogs/per-route-error-boundaries-and-prefetch-on-hover)
+- [The URL Remembers, and the Filesystem Already Knows](/blogs/the-url-remembers-and-the-filesystem-already-knows)
+- [The Types Know Your Routes, and the Matcher Knows Which Wins](/blogs/the-types-know-your-routes-and-the-matcher-knows-which-wins)

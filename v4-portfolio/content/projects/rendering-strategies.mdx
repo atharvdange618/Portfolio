@@ -1,0 +1,82 @@
+---
+title: "Rendering Strategies"
+status: "completed"
+kind: "learning"
+featured: false
+stack:
+  - "Node.js"
+  - "JavaScript"
+  - "HTTP streaming"
+  - "node:test"
+startedAt: "2026-05-26"
+updatedAt: "2026-10-31"
+github: "https://github.com/atharvdange618/rendering-strategies"
+live: "https://rendering.atharvdange.com"
+cover: "/projects/rendering-strategies.png"
+tagline: "SSG, SSR, CSR, ISR and PPR on plain Node.js"
+description: "Five web rendering strategies built with only Node.js's http module. Every page carries the time its HTML was generated, so you can see when each strategy does its work."
+---
+
+Rendering Strategies is a small server that renders the same list of posts five ways. It uses Node.js's built-in `http` module and no dependencies, so the only thing that changes between pages is when the HTML gets made.
+
+## The Challenge
+
+SSG, SSR, CSR, ISR and PPR are easy to define and hard to tell apart inside a framework. I wanted to see each one as a few dozen lines of code and watch the difference in a browser.
+
+**My Role:** Sole developer.
+
+## The Solution
+
+One template file serves every strategy. The handlers differ in when they call it.
+
+| Strategy | When the HTML is made |
+| --- | --- |
+| SSG | Once, at build time |
+| SSR | On every request |
+| CSR | In the browser, after fetching JSON |
+| ISR | At build time, then rebuilt in the background once stale |
+| PPR | Shell at build time, dynamic part on each request |
+
+Each page prints an "HTML generated at" timestamp. Refresh SSG and it stays put. Refresh SSR and it changes every time.
+
+## Technical Architecture
+
+```ascii
+posts.json ──▶ templates.js
+                  │
+     build.js ────┤──▶ dist/  (ssg, isr, ppr shell)
+                  │
+     server.js ───┴──▶ /ssg /ssr /csr /isr /ppr /streaming-ssr
+```
+
+## Engineering Deep Dives
+
+### 1. Streaming a dynamic hole into a static page
+
+PPR reads a complete HTML document from disk, sends everything before the closing body tag, fetches the dynamic data, and then sends an inline script that fills the placeholder.
+
+```javascript
+// src/stream-dynamic-hole.js
+const splitAt = shellHtml.lastIndexOf("</body>");
+res.write(shellHtml.slice(0, splitAt));
+
+let trending = null;
+try {
+  trending = await trendingSource.fetchTrendingData();
+} catch (err) {
+  console.error("  [stream] Trending fetch failed:", err.message);
+}
+
+res.write(buildPPRDynamicChunk(trending, new Date().toISOString()));
+res.end(shellHtml.slice(splitAt));
+```
+
+Holding back the closing tags keeps both the file on disk and the response valid HTML. If the fetch fails, the hole shows a fallback and the stream still closes.
+
+### 2. Telling PPR apart from streaming SSR
+
+My first PPR handler rendered the shell on every request, which made it streaming SSR. I kept that version as its own route. Both share the streaming code and differ only in where the shell comes from, and the timestamps show it.
+
+## Results
+
+The demo runs at [rendering.atharvdange.com](https://rendering.atharvdange.com). The full write-up is [I Built All 5 Web Rendering Strategies From Scratch](/blogs/rendering-strategies).

@@ -1,0 +1,55 @@
+import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { prerender } from "react-dom/static";
+import { describe, expect, it } from "vitest";
+import type { TocItem } from "../lib/utils";
+import { ArticleBody } from "./ArticleBody";
+
+const read = (path: string): string => readFileSync(new URL(path, import.meta.url), "utf8");
+
+async function article(headings: TocItem[]): Promise<string> {
+  const { prelude } = await prerender(createElement(ArticleBody, { source: "Hello", headings }));
+  return new Response(prelude).text();
+}
+
+describe("mobile layout", () => {
+  it("scrolls the homepage freely on narrow and short screens", () => {
+    const css = read("../app/globals.css");
+    const query = read("./HomeChrome.tsx").match(/FLOW_QUERY = "([^"]+)"/)?.[1];
+    expect(query).toBeDefined();
+    const start = css.indexOf(`@media ${query} {`);
+    expect(start).toBeGreaterThan(-1);
+    const flow = css.slice(start, css.indexOf("\n}", start));
+    expect(flow).toMatch(/scroll-snap-type: none/);
+    expect(flow).toMatch(/\.home-art\.is-inline\s*\{[^}]*position: absolute/);
+  });
+
+  it("offers a collapsible table of contents on smaller screens", async () => {
+    const html = await article([
+      { id: "one", text: "One", level: 2 },
+      { id: "two", text: "Two", level: 3 },
+    ]);
+    const toc = html.match(/<details[^>]*xl:hidden[^>]*>(.*?)<\/details>/)?.[1] ?? "";
+    expect(toc).toContain("On this page");
+    expect(toc).toContain('href="#one"');
+    expect(toc).toContain('href="#two"');
+  });
+
+  it("skips the collapsible table of contents for a single heading", async () => {
+    expect(await article([{ id: "one", text: "One", level: 2 }])).not.toContain("Jump to section");
+    expect(await article([])).not.toContain("Jump to section");
+  });
+
+  it("keeps long links and plain code blocks inside the column", () => {
+    const css = read("../app/markdown-styles.module.css");
+    expect(css).toMatch(/\.markdown a,[^{]*\{[^}]*overflow-wrap: anywhere/);
+    expect(css).toMatch(/\.markdown pre:not\([^{]*\{[^}]*overflow-x-auto/);
+  });
+
+  it("keeps diagrams readable and scrolls them sideways on phones", () => {
+    const css = read("../app/globals.css");
+    expect(css).toMatch(/\.mermaid\s*\{[^}]*overflow-x: auto/);
+    expect(css).toMatch(/\.mermaid svg\s*\{[^}]*min-width: calc\(var\(--diagram-width/);
+    expect(read("./mdx/MermaidInitializer.tsx")).toContain('setProperty("--diagram-width"');
+  });
+});
