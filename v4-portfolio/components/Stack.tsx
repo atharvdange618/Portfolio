@@ -1,14 +1,10 @@
 const stackGroups = [
   { label: "Languages", items: ["TypeScript"] },
-  { label: "Mobile", items: ["React Native", "Expo", "Reanimated", "Skia", "Kotlin"] },
+  { label: "Mobile", items: ["React Native", "Expo"] },
   { label: "Frontend", items: ["React", "Next.js"] },
   { label: "Backend", items: ["Node.js", "PostgreSQL", "MongoDB", "Prisma"] },
-  {
-    label: "Tooling",
-    items: ["React Query", "Zustand", "Zod", "Turborepo", "Oxc", "Vitest"],
-  },
-  { label: "Protocols", items: ["OAuth 2.0", "OIDC", "REST", "SSE"] },
-  { label: "Infra", items: ["Vercel", "Git", "Render", "Hostinger"] },
+  { label: "Tooling", items: ["Oxc", "Vitest"] },
+  { label: "Infra", items: ["Vercel", "Git", "Hostinger"] },
 ];
 
 export function Stack() {
@@ -21,7 +17,9 @@ export function Stack() {
             key={label}
             className="grid grid-cols-[var(--gutter)_minmax(0,1fr)] gap-3 sm:gap-4"
           >
-            <dt className="text-comment text-[0.85rem] leading-[1.75]">{label}</dt>
+            <dt className="text-comment text-[0.85rem] leading-[1.75]">
+              {label}
+            </dt>
             <dd className="text-muted">{items.join(" · ")}</dd>
           </div>
         ))}
