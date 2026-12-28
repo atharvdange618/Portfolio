@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import localFont from "next/font/local";
-import { Literata } from "next/font/google";
 import { Footer } from "@/components/Footer";
 import { CornerWeb } from "@/components/WebArt";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -19,11 +18,14 @@ const firaCode = localFont({
   fallback: ["monospace"],
 });
 
-const literata = Literata({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
+const literata = localFont({
+  src: [
+    { path: "./fonts/Literata.woff2", weight: "200 900", style: "normal" },
+    { path: "./fonts/Literata-Italic.woff2", weight: "200 900", style: "italic" },
+  ],
   variable: "--font-literata",
   display: "swap",
+  adjustFontFallback: "Times New Roman",
   fallback: ["Georgia", "serif"],
 });
 
