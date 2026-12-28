@@ -525,6 +525,24 @@ body:has(.section-nav[data-away]) .theme-toggle {
   box-shadow: 0 0 0 1px var(--border);
 }
 
+.about-quote {
+  margin: 0.15rem 0 0;
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--muted);
+}
+
+.about-quote p {
+  margin: 0;
+  font-style: italic;
+  text-wrap: pretty;
+}
+
+.about-quote footer {
+  margin-top: 0.4rem;
+  color: var(--faint);
+  font-size: 0.9rem;
+}
+
 .index-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 8rem;

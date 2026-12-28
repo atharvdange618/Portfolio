@@ -57,6 +57,13 @@ export function About(): ReactElement {
         . Off the clock I&apos;m a cinephile, anime fan and Marvel guy who loves
         music, classical works and literature.
       </p>
+      <blockquote className="about-quote">
+        <p>
+          If I am worth anything later, I am worth something now. For wheat is
+          wheat, even if people think it is a grass in the beginning.
+        </p>
+        <footer>Vincent van Gogh</footer>
+      </blockquote>
     </div>
   );
 }

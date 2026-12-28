@@ -68,6 +68,18 @@ describe("homepage", () => {
     }
   });
 
+  it("closes About with the Van Gogh quote after the literature line", () => {
+    const about = html.match(/<div id="about"[^>]*>(.*?)<\/div>/)?.[1] ?? "";
+    const text = about.replace(/\s+/g, " ");
+    expect(text).toContain("classical works and literature");
+    expect(text).toContain(
+      "If I am worth anything later, I am worth something now. For wheat is wheat, even if people think it is a grass in the beginning.",
+    );
+    expect(text).toContain("Vincent van Gogh");
+    expect(text.indexOf("literature")).toBeLessThan(text.indexOf("If I am worth anything later"));
+    expect(about).toMatch(/<blockquote class="about-quote">/);
+  });
+
   it("lists the contact links in one line", () => {
     const nav = html.match(/<nav aria-label="Contact"[^>]*>(.*?)<\/nav>/)?.[1] ?? "";
     const links = [...nav.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
