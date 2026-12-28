@@ -213,6 +213,14 @@ describe("project index", () => {
     expect(html).toContain('href="https://play.google.com/store/apps/details?id=com.atharvdange618.Shikai"');
   });
 
+  it("links Kaesu to its closed test on the Play Store", async () => {
+    const { prelude } = await prerender(await ProjectPage({ params: Promise.resolve({ slug: "kaesu" }) }));
+    const html = await new Response(prelude).text();
+    expect(html).toContain('href="https://play.google.com/store/apps/details?id=com.atharvdange618.kaesu"');
+    expect(html).toContain("play store (closed testing)");
+    expect(html).not.toContain("release is planned");
+  });
+
   it("leaves out the cover when a project has no image or artwork", () => {
     const [first] = getAllProjects();
     const project = { ...first, cover: undefined, tagline: undefined, description: "Plain words" };
