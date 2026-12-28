@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { playSound } from "@/lib/sound";
 import { currentTheme, setTheme, subscribeTheme, type ThemeMode } from "@/lib/theme";
 
 function serverTheme(): ThemeMode {
@@ -16,7 +17,11 @@ export function ThemeToggle() {
       type="button"
       className="theme-toggle"
       aria-label={`Switch to ${next} theme`}
-      onClick={() => setTheme(currentTheme() === "dark" ? "light" : "dark")}
+      onClick={() => {
+        const nextMode: ThemeMode = currentTheme() === "dark" ? "light" : "dark";
+        setTheme(nextMode);
+        playSound(nextMode === "light" ? "theme-light" : "theme-dark");
+      }}
     >
       <svg className="moon" width="16" height="16" viewBox="0 0 8 8" fill="currentColor" shapeRendering="crispEdges" aria-hidden="true">
         <path d="M3 0h2v1H3zM2 1h2v1H2zM1 2h2v3H1zM2 5h2v1H2zM3 6h3v1H3zM6 5h1v1H6zM4 5h2v1H4zM2 2h1v3H2z" />

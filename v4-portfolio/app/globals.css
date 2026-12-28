@@ -504,7 +504,8 @@ body:has(.home) .corner-web {
     visibility 0s 160ms;
 }
 
-body:has(.section-nav[data-away]) .theme-toggle {
+body:has(.section-nav[data-away]) .theme-toggle,
+body:has(.section-nav[data-away]) .sound-toggle {
   background: var(--bg);
   box-shadow: 0 0 0 1px var(--border);
 }
@@ -1157,11 +1158,17 @@ body:has(.lost) .site-footer {
 }
 
 
-.theme-toggle {
+.chrome-toggles {
   position: fixed;
   right: 0.75rem;
   bottom: max(0.5rem, env(safe-area-inset-bottom));
   z-index: 40;
+  display: flex;
+  align-items: center;
+}
+
+.theme-toggle,
+.sound-toggle {
   display: grid;
   place-items: center;
   width: 44px;
@@ -1174,35 +1181,54 @@ body:has(.lost) .site-footer {
     transform 150ms ease-out;
 }
 
-.theme-toggle:hover {
+.sound-toggle {
+  color: var(--muted);
+}
+
+.sound-toggle[aria-pressed="true"] {
   color: var(--fg);
 }
 
-.theme-toggle:active {
+.theme-toggle:hover,
+.sound-toggle:hover {
+  color: var(--fg);
+}
+
+.theme-toggle:active,
+.sound-toggle:active {
   transform: scale(0.97);
 }
 
-body:not(:has(.home)) .theme-toggle {
+body:not(:has(.home)) .theme-toggle,
+body:not(:has(.home)) .sound-toggle {
   background: var(--bg);
   box-shadow: 0 0 0 1px var(--border);
 }
 
 /* On narrow screens a floating toggle would sit on top of the text. */
 @media (max-width: 56rem) {
-  body:not(:has(.home, .lost)) .theme-toggle {
+  body:not(:has(.home, .lost)) .chrome-toggles {
     position: absolute;
     top: calc(2.5rem - 2px);
     right: calc(max(0px, (100% - 760px) / 2) + 1.25rem - 14px);
     bottom: auto;
+  }
+
+  body:not(:has(.home, .lost)) .theme-toggle,
+  body:not(:has(.home, .lost)) .sound-toggle {
     background: none;
     box-shadow: none;
     color: var(--muted);
     filter: drop-shadow(0 0 2px var(--bg)) drop-shadow(0 0 3px var(--bg));
   }
+
+  body:not(:has(.home, .lost)) .sound-toggle[aria-pressed="true"] {
+    color: var(--fg);
+  }
 }
 
 @media (min-width: 40rem) and (max-width: 56rem) {
-  body:not(:has(.home, .lost)) .theme-toggle {
+  body:not(:has(.home, .lost)) .chrome-toggles {
     top: calc(3.5rem - 2px);
   }
 }
@@ -1397,6 +1423,30 @@ body:not(:has(.home)) .theme-toggle {
 
   .live-row {
     grid-template-columns: 6.5rem minmax(0, 1fr) !important;
+  }
+}
+
+/* Two 44px toggles need the last homepage section link to stay left of them. */
+@media (max-width: 27rem) {
+  .section-nav ul {
+    gap: 0.4rem;
+  }
+}
+
+@media (max-width: 24rem) {
+  .section-nav ul {
+    gap: 0.2rem;
+  }
+
+  body:has(.home) .chrome-toggles {
+    right: 0.35rem;
+  }
+}
+
+@media (max-width: 21rem) {
+  /* Keep the last section link tappable when two toggles cannot sit beside it. */
+  body:has(.home) .chrome-toggles {
+    bottom: calc(3.5rem + env(safe-area-inset-bottom));
   }
 }
 

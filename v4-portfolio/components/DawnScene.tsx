@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 import { createDawn, DAWN_HEIGHT, DAWN_MIN_WIDTH } from "@/lib/dawn";
 import { quipAt, quipDuration } from "@/lib/quips";
 import { PixelCanvas, type HeroBox } from "@/lib/skyline";
+import { playSound } from "@/lib/sound";
 import { currentTheme, subscribeTheme, type ThemeMode } from "@/lib/theme";
 import { HeroQuip } from "./HeroQuip";
 
@@ -141,6 +142,7 @@ export function DawnScene(): ReactElement {
         onClick={() => {
           actionRef.current = 0;
           speak();
+          playSound("spidey");
         }}
       />
       <HeroQuip text={quip?.text ?? null} anchor={quip?.anchor ?? null} prefer="right" />

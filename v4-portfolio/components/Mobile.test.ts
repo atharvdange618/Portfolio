@@ -43,6 +43,22 @@ describe("mobile layout", () => {
     expect(await article([])).not.toContain("Jump to section");
   });
 
+  it("gives the sound toggle a 44px tap target", () => {
+    const css = read("../app/globals.css");
+    expect(css).toMatch(/\.sound-toggle\s*\{[^}]*height: 44px/);
+    expect(css).toMatch(/\.sound-toggle\s*\{[^}]*width: 44px/);
+  });
+
+  it("keeps the last homepage section link clear of the sound and theme toggles", () => {
+    const css = read("../app/globals.css");
+    expect(css).toMatch(/@media \(max-width: 27rem\) \{\s*\.section-nav ul\s*\{[^}]*gap:\s*0\.4rem/);
+    expect(css).toMatch(/gap:\s*0\.2rem/);
+    expect(css).toMatch(/body:has\(\.home\) \.chrome-toggles\s*\{[^}]*right:\s*0\.35rem/);
+    expect(css).toMatch(
+      /body:has\(\.home\) \.chrome-toggles\s*\{[^}]*bottom:\s*calc\(3\.5rem \+ env\(safe-area-inset-bottom\)\)/,
+    );
+  });
+
   it("keeps long links and plain code blocks inside the column", () => {
     const css = read("../app/markdown-styles.module.css");
     expect(css).toMatch(/\.markdown a,[^{]*\{[^}]*overflow-wrap: anywhere/);

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type MouseEvent, type ReactElement } from "react";
 import { sectionUrl } from "@/lib/reading";
+import { playSound } from "@/lib/sound";
 
 interface HeadingLinkProps {
   id: string;
@@ -25,6 +26,7 @@ export function HeadingLink({ id, label }: HeadingLinkProps): ReactElement {
     window.history.replaceState(window.history.state, "", `#${id}`);
     try {
       await navigator.clipboard.writeText(url);
+      playSound("copy");
       setState("copied");
     } catch (err) {
       console.error("Failed to copy section link: ", err);

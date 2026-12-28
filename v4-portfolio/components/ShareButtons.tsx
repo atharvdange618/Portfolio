@@ -2,6 +2,7 @@
 
 import { FaXTwitter, FaLinkedinIn, FaLink, FaCheck } from "react-icons/fa6";
 import { useState } from "react";
+import { playSound } from "@/lib/sound";
 
 interface ShareButtonsProps {
   title: string;
@@ -30,6 +31,7 @@ export function ShareButtons({ title, description, slug }: ShareButtonsProps) {
 
   const copyLink = async () => {
     await navigator.clipboard.writeText(url);
+    playSound("copy");
     setCopied(true);
     const announcer = document.getElementById("copy-announcer");
     if (announcer) announcer.textContent = "Link copied to clipboard";

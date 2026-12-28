@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { quipAt, quipDuration } from "@/lib/quips";
 import { createScene, PixelCanvas, SCENE_HEIGHT, type HeroBox, type SceneId } from "@/lib/skyline";
 import { HeroQuip } from "./HeroQuip";
+import { playSound } from "@/lib/sound";
 import { currentTheme, subscribeTheme, type ThemeMode } from "@/lib/theme";
 
 const sections: { id: SceneId; label: string }[] = [
@@ -184,6 +185,7 @@ function Skyline({ scene, hidden, inline = false, greet = true }: SkylineProps) 
         onClick={() => {
           actionRef.current = 0;
           speak();
+          playSound("spidey");
         }}
       />
       <HeroQuip text={current?.text ?? null} anchor={current?.anchor ?? null} />

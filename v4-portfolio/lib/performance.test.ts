@@ -65,6 +65,15 @@ describe("analytics", () => {
   });
 });
 
+describe("chrome toggles", () => {
+  it("puts a muted sound button beside the theme toggle", async () => {
+    const page = await layout();
+    expect(page).toContain('class="chrome-toggles"');
+    expect(page).toContain('aria-label="Turn sound on"');
+    expect(page).toContain('class="theme-toggle"');
+  });
+});
+
 describe("avatar", () => {
   it("preloads the avatar with high priority", async () => {
     const { Hero } = await import("../components/Hero");

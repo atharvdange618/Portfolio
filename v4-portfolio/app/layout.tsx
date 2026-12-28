@@ -3,6 +3,7 @@ import Script from "next/script";
 import localFont from "next/font/local";
 import { Footer } from "@/components/Footer";
 import { CornerWeb } from "@/components/WebArt";
+import { SoundToggle } from "@/components/SoundToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { themeScript } from "@/lib/theme";
 import { DEFAULT_SHARE_IMAGE } from "@/lib/seo";
@@ -136,7 +137,10 @@ export default function RootLayout({
         </main>
         <CornerWeb />
         <Footer />
-        <ThemeToggle />
+        <div className="chrome-toggles">
+          <SoundToggle />
+          <ThemeToggle />
+        </div>
       </body>
     </html>
   );

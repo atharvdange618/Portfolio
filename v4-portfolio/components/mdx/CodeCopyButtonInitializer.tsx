@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { playSound } from "@/lib/sound";
 
 export function CodeCopyButtonInitializer() {
   const pathname = usePathname();
@@ -69,6 +70,7 @@ export function CodeCopyButtonInitializer() {
 
         try {
           await navigator.clipboard.writeText(codeText);
+          playSound("copy");
 
           const copyIcon = button.querySelector(".copy-icon");
           const checkIcon = button.querySelector(".check-icon");
