@@ -1563,7 +1563,7 @@ body:not(:has(.home)) .theme-toggle {
   --graph-accent: var(--red);
   --graph-accent-2: var(--blue);
   --graph-accent-3: var(--green);
-  --graph-frame: var(--border);
+  --graph-frame: color-mix(in srgb, var(--faint) 75%, var(--bg));
   --graph-muted: var(--faint);
   --graph-faint: var(--graph-dim);
   --graph-surface: var(--bg);
@@ -1574,7 +1574,7 @@ body:not(:has(.home)) .theme-toggle {
 }
 
 @utility graph-frame {
-  background-image: repeating-linear-gradient(to right, var(--graph-frame) 0 2px, transparent 2px 7px), repeating-linear-gradient(to bottom, var(--graph-frame) 0 2px, transparent 2px 7px), repeating-linear-gradient(to right, var(--graph-frame) 0 2px, transparent 2px 7px), repeating-linear-gradient(to bottom, var(--graph-frame) 0 2px, transparent 2px 7px);
+  background-image: repeating-linear-gradient(to right, var(--graph-frame) 0 4px, transparent 4px 8px), repeating-linear-gradient(to bottom, var(--graph-frame) 0 4px, transparent 4px 8px), repeating-linear-gradient(to right, var(--graph-frame) 0 4px, transparent 4px 8px), repeating-linear-gradient(to bottom, var(--graph-frame) 0 4px, transparent 4px 8px);
   background-repeat: repeat-x, repeat-y, repeat-x, repeat-y;
   background-position: 0 0, 100% 0, 0 100%, 0 0;
   background-size: 100% 1px, 1px 100%, 100% 1px, 1px 100%;

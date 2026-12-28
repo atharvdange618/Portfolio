@@ -36,6 +36,17 @@ fifth -> sixth
     expect(html.match(/>▶<\/span>/g)).toHaveLength(3);
   });
 
+  it("keeps short words whole in a flow row", async () => {
+    const source = `<GraphFlow title="FLOW">
+
+one vector → **× N layers** → window.history.pushState
+
+</GraphFlow>`;
+    const html = renderToStaticMarkup(await MdxRenderer({ source }));
+    expect(html).toMatch(/min-width:6ch[^>]*>× N layers/);
+    expect(html).toMatch(/min-width:0ch[^>]*>window\.history\.pushState/);
+  });
+
   it("keeps text and inline code together until the next flow arrow", async () => {
     const source = `<GraphFlow title="FLOW">
 
@@ -45,7 +56,7 @@ fifth -> sixth
     const html = renderToStaticMarkup(await MdxRenderer({ source }));
 
     expect(html).toContain(">main.tsx imports routeTree</span>");
-    expect(html).toContain('text-graph-accent">call register()</span>');
+    expect(html).toMatch(/text-graph-accent"[^>]*>call register\(\)<\/span>/);
     expect(html).toContain(">a =&gt; b</span>");
     expect(html.match(/>▶<\/span>/g)).toHaveLength(2);
   });

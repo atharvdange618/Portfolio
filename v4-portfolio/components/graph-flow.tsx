@@ -150,6 +150,12 @@ function rowsOf(children: React.ReactNode): FlowRow[] {
   return parseRows(children)
 }
 
+/** Keeps ordinary words whole; longer tokens may still break anywhere. */
+function longestWord(label: string): number {
+  const longest = Math.max(0, ...label.split(/\s+/).map((word) => word.length))
+  return longest <= 12 ? longest : 0
+}
+
 function nodeTone(palette: GraphPalette | undefined): Record<FlowTone, string> {
   return {
     default: "text-foreground",
@@ -197,7 +203,7 @@ function GraphFlow({
                   <div
                     key={`${node.label}-${nodeIndex}`}
                     className={cn(
-                      "flex min-w-0 items-center gap-3",
+                      "flex min-w-0 items-center gap-3 sm:min-w-min",
                       node.stretch && "min-w-16 flex-1"
                     )}
                   >
@@ -210,6 +216,7 @@ function GraphFlow({
                     ) : null}
                     <span
                       className={cn("min-w-0 wrap-anywhere", tones[tone])}
+                      style={{ minWidth: `${longestWord(node.label)}ch` }}
                     >
                       {node.label}
                     </span>
