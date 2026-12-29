@@ -1,14 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
-import { createDawn, DAWN_HEIGHT, DAWN_MIN_WIDTH } from "@/lib/dawn";
+import { createDawn, DAWN_HEIGHT, DAWN_MIN_WIDTH, DAWN_MORNING_TICKS, DAWN_RISE_TICKS } from "@/lib/dawn";
 import { quipAt, quipDuration } from "@/lib/quips";
 import { PixelCanvas, type HeroBox } from "@/lib/skyline";
 import { playSound } from "@/lib/sound";
 import { currentTheme, subscribeTheme, type ThemeMode } from "@/lib/theme";
 import { HeroQuip } from "./HeroQuip";
 
-const RISE_TICKS = 30;
 const ACTION_TICKS = 18;
 const GREET_DELAY = 1800;
 
@@ -62,7 +61,7 @@ export function DawnScene(): ReactElement {
       timer = setInterval(() => {
         if (document.hidden) return;
         tick++;
-        if (riseRef.current < RISE_TICKS) riseRef.current++;
+        if (riseRef.current < DAWN_RISE_TICKS) riseRef.current++;
         if (actionRef.current >= 0) {
           actionRef.current = actionRef.current + 1 >= ACTION_TICKS ? -1 : actionRef.current + 1;
         }
@@ -80,8 +79,13 @@ export function DawnScene(): ReactElement {
       const target = new PixelCanvas(width, DAWN_HEIGHT);
       const image = new ImageData(target.data, width, DAWN_HEIGHT);
       paint = () => {
-        const t = reduceMotion.matches ? 1 : riseRef.current / RISE_TICKS;
-        const hero = scene.draw(target, tick, { rise: 1 - (1 - t) ** 3, action: actionRef.current });
+        const t = reduceMotion.matches ? 1 : riseRef.current / DAWN_RISE_TICKS;
+        const after = reduceMotion.matches ? DAWN_MORNING_TICKS : Math.max(0, tick - DAWN_RISE_TICKS);
+        const hero = scene.draw(target, tick, {
+          rise: 1 - (1 - t) ** 3,
+          after,
+          action: actionRef.current,
+        });
         context.putImageData(image, 0, 0);
         const button = heroRef.current;
         if (button) {

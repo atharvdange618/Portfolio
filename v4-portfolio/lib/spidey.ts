@@ -303,3 +303,9 @@ export const LOOSE_MASK: readonly string[] = new Figure(12, 8).stamp(MASK.slice(
 
 export const WATCHING: readonly string[] = seated({ head: BACK, back: true });
 export const SWINGING_LEG: readonly string[] = seated({ head: BACK, back: true, kick: true });
+export const SHADING: readonly string[] = seated({
+  head: BACK,
+  back: true,
+  left: [[5, 10], [8, 2]],
+  right: [[23, 10], [20, 2]],
+});

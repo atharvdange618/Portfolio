@@ -1,8 +1,11 @@
-import { SWINGING_LEG, WATCHING } from "./spidey";
-import { drawHero, hex, PixelCanvas, seeded, SPRITES, threshold, type HeroBox, type Rgb } from "./skyline";
+import { SHADING, SWINGING_LEG, WATCHING } from "./spidey";
+import { drawHero, hex, PixelCanvas, seeded, SPRITES, type HeroBox, type Rgb } from "./skyline";
 import type { ThemeMode } from "./theme";
 
-export { SWINGING_LEG, WATCHING };
+export { SHADING, SWINGING_LEG, WATCHING };
+
+export const DAWN_RISE_TICKS = 30;
+export const DAWN_MORNING_TICKS = 40;
 
 export const DAWN_HEIGHT = 200;
 export const DAWN_MIN_WIDTH = 140;
@@ -84,8 +87,133 @@ function outline(canvas: PixelCanvas, points: readonly Point[], color: Rgb): voi
 export interface DawnState {
   // 0 to 1 as the sun comes up.
   rise?: number;
+  // Ticks since the sun finished rising.
+  after?: number;
   // Ticks since the visitor clicked the hero, or -1 when idle.
   action?: number;
+}
+
+export function dawnLandmarks(width: number) {
+  const narrow = width < 360;
+  const tiny = width < 200;
+  const towerX = Math.max(32, Math.round(width * (narrow ? 0.28 : 0.3)));
+  const sunX = Math.max(towerX + 62, Math.round(width * (narrow ? 0.72 : 0.64)));
+  const sunR = narrow ? 13 : 18;
+  const chryslerX = Math.min(
+    width - (tiny ? 22 : 28),
+    Math.max(sunX + sunR + (tiny ? 12 : 16), Math.round(width * (narrow ? 0.8 : 0.74))),
+  );
+  const empireX = Math.min(
+    width - (tiny ? 8 : 12),
+    Math.max(chryslerX + (tiny ? 14 : 18), Math.round(width * (narrow ? 0.92 : 0.86))),
+  );
+  const wtcX = Math.max(tiny ? 8 : 12, Math.min(towerX - (tiny ? 22 : 36), Math.round(width * 0.13)));
+  return { empireX, chryslerX, wtcX, horizon: 104, tiny };
+}
+
+function empireState(c: PixelCanvas, x: number, horizon: number, color: Rgb, tiny: boolean): void {
+  const s = tiny ? 0.7 : 1;
+  c.rect(x - Math.round(9 * s), horizon - Math.round(24 * s), Math.round(18 * s), Math.round(28 * s), color);
+  c.rect(x - Math.round(6 * s), horizon - Math.round(34 * s), Math.round(12 * s), Math.round(10 * s), color);
+  c.rect(x - Math.round(4 * s), horizon - Math.round(41 * s), Math.round(8 * s), Math.round(7 * s), color);
+  c.rect(x - Math.round(2 * s), horizon - Math.round(46 * s), Math.max(3, Math.round(5 * s)), Math.round(5 * s), color);
+  c.rect(x, horizon - Math.round(58 * s), 1, Math.round(13 * s), color);
+}
+
+function chrysler(c: PixelCanvas, x: number, horizon: number, color: Rgb, tiny: boolean): void {
+  const s = tiny ? 0.7 : 1;
+  c.rect(x - Math.round(7 * s), horizon - Math.round(22 * s), Math.round(14 * s), Math.round(26 * s), color);
+  const crown = [
+    [13, 24],
+    [11, 27],
+    [9, 30],
+    [7, 33],
+    [5, 36],
+    [3, 39],
+    [1, 42],
+  ] as const;
+  for (const [w, up] of crown) {
+    const widthPx = Math.max(1, Math.round(w * s));
+    c.rect(x - Math.floor(widthPx / 2), horizon - Math.round(up * s), widthPx, Math.max(2, Math.round(3 * s)), color);
+  }
+  c.rect(x, horizon - Math.round(54 * s), 1, Math.round(12 * s), color);
+}
+
+function oneWorldTrade(c: PixelCanvas, x: number, horizon: number, color: Rgb, tiny: boolean): void {
+  const shaft = tiny ? 30 : 44;
+  for (let y = 0; y < shaft; y++) {
+    const half = Math.round((tiny ? 2 : 3) + (y / shaft) * (tiny ? 3 : 4));
+    c.rect(x - half, horizon - shaft + y, half * 2, 1, color);
+  }
+  c.rect(x, horizon - shaft - (tiny ? 8 : 12), 1, tiny ? 8 : 12, color);
+}
+
+function facadeWindows(
+  canvas: PixelCanvas,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  pane: Rgb,
+  lit: Rgb,
+  rand: () => number,
+  size: number,
+  step: number,
+  litChance: number,
+): void {
+  if (w < size + 4 || h < size + 5) return;
+  for (let wy = y + 3; wy < y + h - size - 1; wy += step) {
+    for (let wx = x + 2; wx < x + w - size - 1; wx += step) {
+      canvas.rect(wx, wy, size, size, rand() < litChance ? lit : pane);
+    }
+  }
+}
+
+function drawFarBuilding(
+  canvas: PixelCanvas,
+  x: number,
+  w: number,
+  top: number,
+  horizon: number,
+  body: Rgb,
+  pane: Rgb,
+  lit: Rgb,
+  rand: () => number,
+): void {
+  const kind = rand();
+  const base = horizon + 4;
+  if (kind < 0.28 && w >= 12) {
+    canvas.rect(x, top + 5, w, base - top - 5, body);
+    canvas.rect(x + 2, top, w - 4, 6, body);
+    canvas.rect(x + 2, top, w - 4, 1, mix(body, lit, 0.18));
+    facadeWindows(canvas, x + 2, top, w - 4, base - top, pane, lit, rand, 1, 3, 0.16);
+    return;
+  }
+  canvas.rect(x, top, w, base - top, body);
+  canvas.rect(x, top, w, 1, mix(body, lit, 0.14));
+  facadeWindows(canvas, x, top, w, base - top, pane, lit, rand, 1, 3, 0.14);
+  if (kind < 0.5 && w >= 10) {
+    const tx = x + Math.floor(w / 2) - 2;
+    canvas.rect(tx, top - 5, 4, 4, body);
+    canvas.rect(tx + 1, top - 1, 2, 2, body);
+    canvas.rect(tx, top - 5, 4, 1, mix(body, lit, 0.2));
+  } else if (kind < 0.72) {
+    canvas.rect(x + Math.floor(w / 2), top - 6, 1, 6, body);
+  } else if (kind < 0.86 && w >= 9) {
+    canvas.rect(x + 2, top - 3, 2, 3, body);
+    canvas.rect(x + w - 4, top - 4, 2, 4, body);
+  }
+}
+
+export function dawnBeat(after: number) {
+  const gold = Math.max(0, Math.min(1, after / 18));
+  const windows = Math.max(0, Math.min(1, (after - 8) / 20));
+  return {
+    gold,
+    windows,
+    shade: after >= 18 && after < 36,
+    settled: after >= DAWN_MORNING_TICKS,
+  };
 }
 
 export interface DawnFrame {
@@ -105,6 +233,7 @@ interface LitWindow {
   y: number;
   size: number;
   off: Rgb;
+  lit: boolean;
 }
 
 export function createDawn(width: number, mode: ThemeMode): DawnFrame {
@@ -130,7 +259,9 @@ export function createDawn(width: number, mode: ThemeMode): DawnFrame {
     for (let x = 0; x < width; x++) {
       const near = Math.max(0, 1 - Math.abs(x - sunX) / (width * 0.6));
       const amount = t * t * (0.3 + near * 0.7);
-      if (amount > threshold(x, y)) sky.set(x, y, mix(pal.paper, pal.haze, 0.2 + amount * 0.6));
+      if (amount < 0.22) continue;
+      if (amount < 0.48 && ((x + y) & 1) === 1) continue;
+      sky.set(x, y, mix(pal.paper, pal.haze, 0.22 + Math.min(1, amount) * 0.5));
     }
   }
 
@@ -146,33 +277,42 @@ export function createDawn(width: number, mode: ThemeMode): DawnFrame {
     const cx = Math.floor(rand() * width);
     const cy = 40 + Math.floor(rand() * 36);
     const len = 30 + Math.floor(rand() * 60);
-    for (let row = 0; row < 4; row++) {
-      const inset = row * 7 + Math.floor(rand() * 6);
-      for (let x = inset; x < len - inset; x++) {
-        if (rand() < 0.85) sky.set(cx + x, cy + row * 2, cloud);
-      }
-    }
+    sky.rect(cx, cy, len, 2, cloud);
+    sky.rect(cx + 8, cy - 2, Math.max(8, len - 18), 2, cloud);
+    sky.rect(cx + 5, cy + 2, Math.max(8, len - 12), 2, cloud);
   }
 
   const city = new PixelCanvas(width, h);
 
   // Far skyline, kept low behind the sun and the tower.
   const far = hazed(dark ? 0.3 : 0.14, 0.4);
+  const farPane = mix(far, dark ? pal.paper : pal.ink, dark ? 0.42 : 0.28);
+  const farLit = mix(pal.window, far, 0.12);
+  const landmarks = dawnLandmarks(width);
   for (let x = -4; x < width; ) {
-    const w = 5 + Math.floor(rand() * 11);
-    const clear = Math.abs(x - sunX) < sunR * 1.8 || Math.abs(x - towerX) < 40;
-    const top = horizon - 6 - Math.floor(rand() * (clear ? 6 : 22));
-    city.rect(x, top, w, horizon - top + 4, far);
-    if (!clear && rand() < 0.15) city.rect(x + Math.floor(w / 2), top - 6, 1, 6, far);
-    x += w;
+    const w = 8 + Math.floor(rand() * 14);
+    const clear =
+      Math.abs(x - sunX) < sunR * 1.8 ||
+      Math.abs(x - towerX) < 40 ||
+      Math.abs(x - landmarks.empireX) < 16 ||
+      Math.abs(x - landmarks.chryslerX) < 14 ||
+      Math.abs(x - landmarks.wtcX) < 12;
+    const top = horizon - 8 - Math.floor(rand() * (clear ? 5 : 24));
+    const body = mix(far, rand() < 0.5 ? pal.paper : pal.ink, 0.1 + rand() * 0.12);
+    drawFarBuilding(city, x, w, top, horizon, body, farPane, farLit, rand);
+    x += w + (rand() < 0.4 ? 2 : 0);
   }
 
-  const spireX = Math.round(width * (narrow ? 0.92 : 0.84));
   const spire = hazed(dark ? 0.2 : 0.26, 0.3);
-  city.rect(spireX - 8, horizon - 30, 16, 34, spire);
-  city.rect(spireX - 5, horizon - 40, 10, 10, spire);
-  city.rect(spireX - 3, horizon - 46, 6, 6, spire);
-  city.rect(spireX, horizon - 58, 1, 12, spire);
+  const spirePane = mix(spire, dark ? pal.paper : pal.ink, dark ? 0.45 : 0.3);
+  const spireLit = mix(pal.window, spire, 0.08);
+  oneWorldTrade(city, landmarks.wtcX, horizon, spire, landmarks.tiny);
+  chrysler(city, landmarks.chryslerX, horizon, spire, landmarks.tiny);
+  empireState(city, landmarks.empireX, horizon, spire, landmarks.tiny);
+  const markW = landmarks.tiny ? 6 : 10;
+  facadeWindows(city, landmarks.wtcX - markW / 2, horizon - (landmarks.tiny ? 28 : 40), markW, landmarks.tiny ? 26 : 38, spirePane, spireLit, rand, 1, 3, 0.2);
+  facadeWindows(city, landmarks.chryslerX - markW / 2, horizon - (landmarks.tiny ? 18 : 22), markW, landmarks.tiny ? 16 : 20, spirePane, spireLit, rand, 1, 3, 0.18);
+  facadeWindows(city, landmarks.empireX - markW / 2, horizon - (landmarks.tiny ? 20 : 24), markW, landmarks.tiny ? 18 : 22, spirePane, spireLit, rand, 1, 3, 0.18);
 
   city.rect(0, horizon, width, h - horizon, hazed(dark ? 0.5 : 0.1, 0.3));
 
@@ -186,31 +326,29 @@ export function createDawn(width: number, mode: ThemeMode): DawnFrame {
 
   const road = dark ? mix(tone(0.6), pal.haze, 0.45) : mix(pal.paper, pal.haze, 0.5);
   polygon(city, [project(-6, 0, 600), project(6, 0, 600), project(6, 0, 6), project(-6, 0, 6)], road);
-  const lane = mix(road, pal.sun, 0.6);
-  for (let z = 10; z < 400; z *= 1.2) {
-    const a = project(0, 0, z);
-    const b = project(0, 0, z * 1.08);
-    city.line(a[0], a[1], b[0], b[1], lane);
-  }
+  const lane = mix(road, pal.sun, 0.35);
+  const laneFar = project(0, 0, 420);
+  const laneNear = project(0, 0, 14);
+  city.line(laneFar[0], laneFar[1], laneNear[0], laneNear[1], lane);
 
   const blocks: Block[] = [];
-  for (let z = 220; z > 12; ) {
-    const depth = 5 + rand() * 5;
+  for (let z = 200; z > 16; ) {
+    const depth = 12 + rand() * 6;
     const z0 = z - depth;
     for (const side of [-1, 1]) {
       const row: Block[] = [];
-      let edge = 8;
-      while (edge < 260) {
-        const w = 7 + rand() * 9;
+      let edge = 10;
+      while (edge < 220) {
+        const w = 12 + rand() * 10;
         const x0 = side === 1 ? edge : -edge - w;
-        const tall = 5 + rand() * (z > 70 ? 30 : 16);
+        const tall = 8 + rand() * (z > 80 ? 20 : 12);
         row.push({ x0, x1: x0 + w, z0, z1: z, tall });
-        edge += w + (rand() < 0.25 ? 4 : 0.4);
+        edge += w + (rand() < 0.4 ? 5 : 1.5);
       }
       // Outer blocks first so the ones by the avenue overlap them.
       blocks.push(...row.reverse());
     }
-    z = z0 - 2.5;
+    z = z0 - 4;
   }
 
   const windows: LitWindow[] = [];
@@ -232,55 +370,53 @@ export function createDawn(width: number, mode: ThemeMode): DawnFrame {
     const edgeColor = tone(0.95);
 
     const inner = b.x0 > 0 ? b.x0 : b.x1;
-    const lit = mix(side, pal.sun, dark ? 0.2 : 0.14);
     polygon(
       city,
       [project(inner, b.tall, b.z0), project(inner, b.tall, b.z1), project(inner, 0, b.z1), project(inner, 0, b.z0)],
-      (x, y) => ((x + y) % 4 === 0 ? lit : side),
+      side,
     );
     if (b.tall < eye) polygon(city, [f0, f1, r1, r0], roof);
     polygon(city, [f0, f1, f2, f3], front);
 
     const fw = f1[0] - f0[0];
     const fh = f3[1] - f0[1];
-    if (fw > 9) {
-      const step = Math.max(3, Math.round(fw / 6));
-      const size = Math.max(1, Math.floor(step / 2));
-      for (let wy = Math.round(f0[1]) + step; wy < Math.min(h, f3[1] - size); wy += step + 1) {
-        for (let wx = Math.round(f0[0]) + 2; wx < f1[0] - size - 1; wx += step) {
-          const roll = rand();
-          if (roll < 0.1) {
-            city.rect(wx, wy, size, size, pal.window);
-            windows.push({ x: wx, y: wy, size, off: front });
-          } else if (roll < 0.6) {
-            city.rect(wx, wy, size, size, side);
-          }
+    const pane = mix(front, dark ? pal.paper : pal.ink, dark ? 0.38 : 0.24);
+    if (fw > 8 && fh > 6 && b.z0 < 170) {
+      const size = fw > 22 ? 2 : 1;
+      const colStep = size + 3;
+      const rowStep = size + 3;
+      const left = Math.round(f0[0]) + 2;
+      const right = Math.round(f1[0]) - size - 1;
+      const top = Math.round(f0[1]) + 3;
+      const bottom = Math.min(h - 1, Math.round(f3[1]) - size - 1);
+      for (let wy = top; wy < bottom; wy += rowStep) {
+        for (let wx = left; wx < right; wx += colStep) {
+          const already = rand() < (dark ? 0.18 : 0.12);
+          const later = rand() < 0.35;
+          city.rect(wx, wy, size, size, already ? pal.window : pane);
+          if (already || later) windows.push({ x: wx, y: wy, size, off: pane, lit: already });
         }
       }
-      outline(city, [f0, f1, f2, f3], mix(front, edgeColor, 0.55));
-      if (b.tall < eye) outline(city, [f0, f1, r1, r0], mix(roof, edgeColor, 0.45));
-      city.line(f0[0], f0[1], f1[0], f1[1], mix(roof, pal.sun, 0.3));
+      outline(city, [f0, f1, f2, f3], mix(front, edgeColor, 0.45));
+      if (b.tall < eye) outline(city, [f0, f1, r1, r0], mix(roof, edgeColor, 0.35));
+      city.line(f0[0], f0[1], f1[0], f1[1], mix(roof, pal.sun, 0.25));
+      city.line(f0[0], f0[1] + 1, f1[0], f1[1] + 1, mix(front, pal.paper, dark ? 0.08 : 0.18));
 
-      // Rooftop clutter.
       if (b.tall < eye && fw > 18) {
         const mx = Math.round((f0[0] + r1[0]) / 2);
         const my = Math.round((f0[1] + r1[1]) / 2);
-        const s = Math.max(2, Math.round(fw / 10));
         const kind = rand();
-        if (kind < 0.3) {
-          city.rect(mx - s, my - s * 3, s * 2, s * 2, side);
-          city.rect(mx - s + 1, my - s, 1, s, side);
-          city.rect(mx + s - 2, my - s, 1, s, side);
-          city.rect(mx - s / 2, my - s * 3 - 1, s, 1, side);
+        if (kind < 0.32) {
+          city.rect(mx - 2, my - 5, 5, 4, side);
+          city.rect(mx - 1, my - 1, 3, 2, side);
+          city.rect(mx - 2, my - 5, 5, 1, roof);
         } else if (kind < 0.55) {
-          city.rect(mx - s, my - s, s * 2, s, side);
-          city.rect(mx - s, my - s, s * 2, 1, roof);
+          city.rect(mx - 3, my - 3, 6, 3, side);
+          city.rect(mx - 3, my - 3, 6, 1, roof);
         } else if (kind < 0.7) {
-          city.rect(mx, my - s * 4, 1, s * 4, side);
+          city.rect(mx, my - 6, 1, 6, side);
         }
       }
-    } else if (fh > 3 && rand() < 0.25) {
-      city.set(f0[0] + fw / 2, f0[1] + 2, pal.window);
     }
   }
 
@@ -303,16 +439,8 @@ export function createDawn(width: number, mode: ThemeMode): DawnFrame {
       [dropX, h + 4],
       [-10, h + 4],
     ],
-    (x, y) => (((y - edgeAt(x)) / 50) * 0.8 > threshold(x, y) ? nearDark : near),
+    (x, y) => (y - edgeAt(x) > 34 ? nearDark : near),
   );
-  const seam = mix(near, nearLight, 0.5);
-  for (let i = -20; i <= 4; i++) {
-    const bx = sunX + i * 50;
-    for (let y = roofY; y < h; y++) {
-      const x = sunX + ((bx - sunX) * (y - horizon)) / (h - horizon);
-      if (y > edgeAt(x) + 6 && (y + i) % 3 !== 0) city.set(x, y, seam);
-    }
-  }
   for (let i = 0; i < 4; i++) {
     const color = i === 0 ? rim : i === 3 ? nearDark : nearLight;
     city.line(-10, roofY + 6 + i, cornerX, roofY - 2 + i, color);
@@ -357,7 +485,7 @@ export function createDawn(width: number, mode: ThemeMode): DawnFrame {
     for (let y = 0; y < tankH; y++) {
       const px = left + x;
       const py = tankTop + y;
-      let color = t > 0.55 + threshold(px, py) * 0.3 ? woodLight : t < 0.25 + threshold(px, py) * 0.2 ? woodDark : wood;
+      let color = t > 0.72 ? woodLight : t < 0.28 ? woodDark : wood;
       if (x % 5 === 0) color = woodDark;
       city.set(px, py, color);
     }
@@ -380,7 +508,7 @@ export function createDawn(width: number, mode: ThemeMode): DawnFrame {
     [towerX + 9, capY],
     [left + tankW + 3, tankTop + 1],
   ];
-  polygon(city, cap, (x, y) => (x > towerX + 4 + threshold(x, y) * 4 ? woodLight : wood));
+  polygon(city, cap, (x) => (x > towerX + 4 ? woodLight : wood));
   for (let i = 1; i < 6; i++) {
     const t = i / 6;
     city.line(towerX - 9 + t * 18, capY, left - 3 + t * (tankW + 6), tankTop, woodDark);
@@ -402,10 +530,11 @@ export function createDawn(width: number, mode: ThemeMode): DawnFrame {
     for (let i = 0; i < 3; i++) city.line(...spoke(i, r), ...spoke(i + 1, r), webColor);
   }
 
-  const visible = windows.filter(({ x, y }) => {
+  const visible = windows.filter(({ x, y, lit, off }) => {
     if (x < 0 || x >= width || y < 0 || y >= h) return false;
     const i = (y * width + x) * 4;
-    return city.data[i] === pal.window[0] && city.data[i + 1] === pal.window[1] && city.data[i + 2] === pal.window[2];
+    const [r, g, b] = lit ? pal.window : off;
+    return city.data[i] === r && city.data[i + 1] === g && city.data[i + 2] === b;
   });
 
   const scale = 1;
@@ -418,7 +547,9 @@ export function createDawn(width: number, mode: ThemeMode): DawnFrame {
 
   const draw = (target: PixelCanvas, tick: number, state: DawnState = {}): HeroBox => {
     const rise = state.rise ?? 1;
+    const after = state.after ?? DAWN_MORNING_TICKS;
     const action = state.action ?? -1;
+    const morning = dawnBeat(rise >= 1 ? after : 0);
     target.data.set(sky.data);
 
     const sunY = Math.round(horizon + sunR - rise * (sunR + 14));
@@ -426,7 +557,8 @@ export function createDawn(width: number, mode: ThemeMode): DawnFrame {
     for (let y = -reach; y <= reach; y++) {
       for (let x = -reach; x <= reach; x++) {
         const d = Math.hypot(x, y);
-        if (d > sunR && d < reach && (1 - (d - sunR) / (reach - sunR)) * 0.8 > threshold(sunX + x, sunY + y)) {
+        if (d > sunR && d <= sunR + 5) target.set(sunX + x, sunY + y, glow);
+        else if (d > sunR + 5 && d < sunR + 12 && ((sunX + x + sunY + y) & 1) === 0) {
           target.set(sunX + x, sunY + y, glow);
         }
       }
@@ -459,11 +591,27 @@ export function createDawn(width: number, mode: ThemeMode): DawnFrame {
       dst[i + 3] = 255;
     }
 
+    if (morning.gold > 0) {
+      const far = project(0, 0, 400);
+      const near = project(0, 0, 400 - morning.gold * 386);
+      target.line(far[0], far[1], near[0], near[1], pal.sun);
+      if (morning.gold > 0.7) target.line(near[0] + 1, near[1] - 8, near[0] + 1, near[1], pal.glow);
+    }
+
+    const front = horizon + morning.windows * (h - horizon);
     visible.forEach((w, i) => {
+      if (morning.windows > 0 && w.y <= front) {
+        target.rect(w.x, w.y, w.size, w.size, pal.window);
+        return;
+      }
       if ((i * 13 + Math.floor(tick / 16)) % 9 === 0) target.rect(w.x, w.y, w.size, w.size, w.off);
     });
 
-    let rows: readonly string[] = Math.floor(tick / 8) % 2 ? SWINGING_LEG : WATCHING;
+    let rows: readonly string[] = morning.shade
+      ? SHADING
+      : Math.floor(tick / 8) % 2
+        ? SWINGING_LEG
+        : WATCHING;
     let y = heroY;
     if (action >= 0) {
       rows = SPRITES.wave;
