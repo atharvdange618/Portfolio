@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, type ReactElement } from "react";
 import { placeQuip } from "@/lib/quips";
+import { useSceneFlow } from "@/lib/scene-flow";
 import type { HeroBox } from "@/lib/skyline";
 
 interface HeroQuipProps {
@@ -12,7 +13,8 @@ interface HeroQuipProps {
 
 export function HeroQuip({ text, anchor, prefer = "left" }: HeroQuipProps): ReactElement {
   const ref = useRef<HTMLSpanElement>(null);
-  const shown = anchor ? text : null;
+  const flow = useSceneFlow();
+  const shown = !flow && anchor ? text : null;
 
   useLayoutEffect(() => {
     const bubble = ref.current;

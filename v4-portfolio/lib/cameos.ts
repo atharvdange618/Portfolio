@@ -65,6 +65,13 @@ function shield(c: PixelCanvas, x: number, y: number, spin = 0): void {
 
 const WOOD = hex("#8a5a3a");
 const SIGN = ["..c..", ".c.c.", "ccccc", "c...c", "c...c"];
+const TOWER_PAD = 42;
+const TOWER_LEVELS = [62, 56, 50, 43, 36, 29];
+const HULK_ROOF = 52;
+const PANTHER_ROOF = 48;
+const HULK_SHOUT = ["x.x.x.x.x...x.x.....xx.x...x..x...xx.x.x.x","x.x.x.x.x...xx.....x...xx.xx.x.x.x...x.x.x","xxx.x.x.x...x.......x..x.x.x.xxx..x..xxx.x","x.x.x.x.x...xx.......x.x...x.x.x...x.x.x..","x.x..x..xxx.x.x....xx..x...x.x.x.xx..x.x.x"];
+export const BLOGS_ROAD = 64;
+export const CITY_FALL_TICKS = 7;
 
 function hammer(c: PixelCanvas, x: number, y: number): void {
   c.rect(x - 2, y + 6, 4, 11, P.k);
@@ -123,8 +130,8 @@ function rooftop(c: PixelCanvas, x: number, top: number, w: number, ctx: CameoCo
 
 // Where a cameo stands on each side of the hero, or null when there is no room.
 export function cameoSpots(width: number, cx: number): { left: number; right: number } | null {
-  if (width < 420) return null;
-  const offset = Math.max(150, Math.min(Math.floor(width * 0.3), 230));
+  if (width < 180) return null;
+  const offset = Math.min(cx - 42, Math.max(150, Math.min(Math.floor(width * 0.3), 230)));
   return { left: cx - offset, right: cx + offset };
 }
 
@@ -133,101 +140,220 @@ export function drawCameoBase(c: PixelCanvas, id: SceneId, ctx: CameoContext): v
   if (!spots) return;
   const { left, right } = spots;
   if (id === "intro") {
-    // Avengers tower.
-    c.rect(right - 10, 10, 20, 58, ctx.near);
-    c.rect(right - 14, 16, 28, 3, ctx.near);
-    c.rect(right - 1, 2, 2, 8, ctx.near);
-    c.sprite(SIGN, right - 5, 22, P, 2);
+    c.rect(right - 15, 62, 36, 6, ctx.near);
+    c.rect(right - 12, TOWER_PAD, 28, 26, P.a);
+    c.rect(right + 9, 29, 10, 39, P.A);
+    c.line(right + 9, 29, right + 18, 23, P.S);
+    c.rect(right + 18, 22, 1, 43, P.S);
+    for (const y of TOWER_LEVELS) c.rect(right + 11, y, 7, 3, P.k);
+    c.rect(right - 17, TOWER_PAD, 29, 2, P.S);
+    c.rect(right - 13, TOWER_PAD + 2, 24, 2, P.k);
+    c.rect(right - 9, 46, 14, 14, P.k);
+    c.sprite(SIGN, right - 7, 48, { c: P.S }, 2);
   } else if (id === "experience") {
     rooftop(c, left - 18, 50, 36, ctx);
     rooftop(c, right - 12, 44, 24, ctx);
   } else if (id === "live") {
-    rooftop(c, right - 18, 56, 40, ctx);
+    if (ctx.width >= 420) rooftop(c, right - 18, 56, 40, ctx);
   } else if (id === "projects") {
     rooftop(c, left - 38, 52, 70, ctx);
+    rooftop(c, right - 32, 52, 64, ctx);
   } else {
-    rooftop(c, left - 26, 52, 52, ctx);
-    rooftop(c, right - 30, 48, 60, ctx);
+    rooftop(c, left - 26, HULK_ROOF, 52, ctx);
+    rooftop(c, right - 30, PANTHER_ROOF, 60, ctx);
   }
 }
 
-function ironMan(c: PixelCanvas, x: number, y: number, tick: number, reach: number): void {
-  const cycle = tick % 90;
-  const firing = cycle >= 50 && cycle < 66;
-  const px = Math.round(x + Math.sin(tick / 22) * reach);
-  const py = Math.round(y + Math.sin(tick / 9) * 3);
-  const rows = firing ? CAMEO_SPRITES.ironmanFire : CAMEO_SPRITES.ironman;
-  const flame = 3 + (tick % 3) * 2;
-  for (const [fx, fy] of [[px - 8, py + 29], [px - 1, py + 30]]) {
-    c.rect(fx - 1, fy, 3, flame, P.y);
-    c.rect(fx, fy, 1, flame - 1, P.Y);
-    c.set(fx - 1, fy + flame, P.o);
-  }
-  paint(c, rows, px - 13, py);
-  if (firing) {
-    const len = Math.min(reach + 18, (cycle - 50) * 6);
-    const hx = px + 12;
-    const hy = py + 12;
-    c.rect(hx, hy - 1, len, 3, P.y);
-    c.rect(hx, hy, len, 1, P.w);
-    c.disc(hx, hy, 2, P.Y);
-    c.disc(hx + len, hy, 3 + (tick % 2), P.y);
-    c.disc(hx + len, hy, 1, P.w);
-    for (let i = 0; i < 4; i++) {
-      const a = i * 1.57 + tick * 0.4;
-      c.set(hx + len + Math.cos(a) * 6, hy + Math.sin(a) * 6, P.Y);
-    }
-  }
+function towerBeat(distance: number, tick: number) {
+  const liftOff = 22;
+  const bank = 32;
+  const flight = Math.max(16, Math.round(distance / 11));
+  const hover = bank + flight;
+  const flyBack = hover + 67;
+  const descend = flyBack + flight;
+  const land = descend + 10;
+  const loop = land + 19;
+  return { liftOff, bank, flight, hover, flyBack, descend, land, loop, cycle: tick % loop };
 }
 
-function captain(c: PixelCanvas, x: number, floor: number, tick: number, reach: number): void {
-  const cycle = tick % 80;
-  const throwing = cycle >= 30 && cycle < 64;
-  stand(c, throwing ? CAMEO_SPRITES.capThrow : CAMEO_SPRITES.cap, x, floor + (cycle < 30 && cycle % 20 > 10 ? 1 : 0));
-  if (!throwing) {
-    shield(c, x + 9, floor - 13);
+const TOWER_DIALOGUE = {
+  offer: { speaker: "Iron Man", text: "Need a lift?" },
+  reply: { speaker: "Spidey", text: "Nah, I’ll swing." },
+} as const;
+
+export function introDialogue(width: number, tick: number) {
+  const spots = cameoSpots(width, Math.floor(width / 2));
+  if (!spots) return null;
+  const { cycle, hover, flyBack } = towerBeat(spots.right - spots.left, tick);
+  if (cycle >= hover + 4 && cycle < hover + 33) return TOWER_DIALOGUE.offer;
+  if (cycle >= hover + 35 && cycle < flyBack - 2) return TOWER_DIALOGUE.reply;
+  return null;
+}
+
+function ironManAndTower(c: PixelCanvas, left: number, right: number, tick: number): void {
+  const { liftOff, bank, flight, hover, flyBack, descend, land, loop, cycle } = towerBeat(right - left, tick);
+  const charge = Math.max(0, Math.min(1, (cycle - 6) / 13, (loop - cycle) / 8));
+
+  TOWER_LEVELS.forEach((y, index) => {
+    if (charge * TOWER_LEVELS.length >= index + 1) c.rect(right + 12, y + 1, 5, 1, P.c);
+  });
+  const padPulse = (cycle >= liftOff && cycle < liftOff + 4) || (cycle >= land && cycle < land + 4);
+  if (charge >= 0.8) c.sprite(SIGN, right - 7, 48, { c: padPulse ? P.w : P.c }, 2);
+  if (charge > 0.45) {
+    const padLight = padPulse ? P.Y : P.c;
+    c.rect(right - 15, TOWER_PAD, 5, 1, padLight);
+    c.rect(right + 8, TOWER_PAD, 4, 1, padLight);
+    c.set(right + 18, 22, padLight);
+  }
+
+  const outbound = cycle >= bank && cycle < hover;
+  if (outbound || (cycle >= flyBack && cycle < descend)) {
+    const progress = (cycle - (outbound ? bank : flyBack)) / flight;
+    const ease = progress ** 2 * (3 - 2 * progress);
+    const direction = outbound ? -1 : 1;
+    const x = Math.round((outbound ? right : left) + direction * (right - left) * ease);
+    const y = 3 + Math.round(3 * (outbound ? progress : 1 - progress) ** 3);
+    const tail = x - direction * 13;
+    const end = tail - direction * (7 + (tick % 3) * 2);
+    c.line(tail, y + 7, end, y + 8, P.o);
+    c.line(tail, y + 6, end + direction * 3, y + 7, P.Y);
+    c.set(end - direction * 3, y + 8, P.y);
+    paint(c, outbound ? CAMEO_SPRITES.ironmanBankLeft : CAMEO_SPRITES.ironmanBankRight, x - 16, y);
     return;
   }
-  const t = (cycle - 30) / 34;
-  const out = Math.sin(t * Math.PI);
-  const sx = Math.round(x + 12 + out * reach);
-  const sy = Math.round(floor - 18 - Math.sin(t * Math.PI * 2) * 6 - out * 4);
-  for (let i = 1; i <= 3; i++) {
-    const back = t < 0.5 ? -1 : 1;
-    c.set(sx + back * (6 + i * 3), sy + (i % 2 ? -2 : 2), P.w);
+
+  const atLeft = cycle >= hover && cycle < flyBack;
+  const docked = cycle < liftOff || cycle >= land;
+  const landing = cycle >= descend && cycle < land;
+  const x = atLeft ? left : right;
+  const dockTop = TOWER_PAD - 30;
+  let y = dockTop;
+  if (atLeft) y = 10 + Math.round(Math.sin(((cycle - hover) / (flyBack - hover)) * Math.PI) * 10);
+  else if (!docked) {
+    const progress = landing ? (land - cycle) / (land - descend) : (cycle - liftOff) / (bank - liftOff);
+    y = Math.round(dockTop - 11 * progress);
   }
-  shield(c, sx, sy, tick);
+  if (!docked) {
+    const flame = (landing ? 2 : atLeft ? 4 : 7) + (tick % 3);
+    for (const foot of [x - 8, x]) {
+      c.rect(foot - 1, y + 29, 3, flame, P.o);
+      c.rect(foot, y + 29, 1, flame - 1, P.Y);
+      c.set(foot, y + 29 + flame, P.y);
+    }
+  }
+  const pose = docked ? CAMEO_SPRITES.ironmanDock : atLeft ? CAMEO_SPRITES.ironmanHover : CAMEO_SPRITES.ironman;
+  paint(c, pose, x - 13, y);
 }
 
-function mjolnir(c: PixelCanvas, x: number, floor: number, tick: number): void {
-  const cycle = tick % 70;
-  const charged = cycle >= 40;
-  const lift = charged ? Math.round(Math.sin(((cycle - 40) / 30) * Math.PI) * 6) : 0;
-  const shake = charged && cycle < 48 ? (tick % 2 ? 1 : -1) : 0;
-  hammer(c, x + shake, floor - 16 - lift);
+function captainAndMjolnir(c: PixelCanvas, left: number, right: number, tick: number): void {
+  const capFloor = 50;
+  const hammerFloor = 44;
+  const release = 22;
+  const flight = Math.max(16, Math.round((right - left) / 12));
+  const turn = release + flight;
+  const catchAt = turn + flight;
+  const cycle = tick % (catchAt + 30);
+  const wind = cycle >= 12 && cycle < release;
+  const airborne = cycle >= release && cycle < catchAt;
+  const catching = cycle >= catchAt && cycle < catchAt + 6;
+  const pose = wind ? CAMEO_SPRITES.capWind : airborne || catching ? CAMEO_SPRITES.capThrow : CAMEO_SPRITES.cap;
+  stand(c, pose, left - (catching ? 1 : 0), capFloor + (wind || catching ? 1 : 0));
+
+  const charge = cycle - turn;
+  const charged = charge >= 0 && charge < 26;
+  const lift = charged ? Math.round(Math.sin((charge / 26) * Math.PI) * 10) : 0;
+  const head = hammerFloor - 16 - lift;
+  const shake = charged && charge < 4 ? (tick % 2 ? 1 : -1) : 0;
+  hammer(c, right + shake, head);
   if (charged) {
-    spark(c, x - 8, floor - 12 - lift, tick, P.c);
-    spark(c, x + 8, floor - 10 - lift, tick + 1, P.c);
-    if (tick % 3 === 0) c.rect(x - 5, floor - 15 - lift, 10, 1, P.c);
+    spark(c, right - 8, head + 3, tick, P.c);
+    spark(c, right + 8, head + 5, tick + 1, P.c);
+    if (charge < 10) ring(c, right, head + 3, 8 + charge, P.c, 3);
+    if (tick % 3 === 0) c.rect(right - 5, head + 1, 10, 1, P.c);
   }
+
+  if (!airborne) {
+    const raise = wind ? Math.min(9, (cycle - 12) * 2) : catching ? 6 - (cycle - catchAt) : 0;
+    const handX = left + (catching ? 11 : 9);
+    const handY = capFloor - 13 - raise;
+    shield(c, handX, handY);
+    if (catching && cycle - catchAt < 4) {
+      c.line(handX + 7, handY - 5, handX + 10, handY - 7, P.Y);
+      c.line(handX + 8, handY + 4, handX + 11, handY + 5, P.Y);
+    }
+    return;
+  }
+
+  // The return arc sits a few pixels lower so the change of direction reads clearly.
+  const path = (frame: number): readonly [number, number] => {
+    const travel = 1 - ((Math.max(frame, release) - turn) / flight) ** 2;
+    const arc = frame <= turn ? 22 : 18;
+    return [
+      Math.round(left + 11 + (right - left - 22) * travel),
+      Math.max(8, Math.round(capFloor - 19 - 7 * travel - Math.sin(Math.PI * travel) * arc)),
+    ];
+  };
+  for (const delay of [3, 2, 1]) {
+    const [x, y] = path(cycle - delay);
+    c.rect(x, y, delay === 1 ? 3 : 2, 1, delay === 1 ? P.w : P.s);
+  }
+  const [x, y] = path(cycle);
+  shield(c, x, y, tick);
+}
+
+export function thorStormBeat(tick: number) {
+  const cycle = tick % 114;
+  const strike = cycle - 45;
+  const rain = Math.max(0, Math.min(1, (cycle - 23) / 10, (81 - cycle) / 12));
+  return { cycle, strike, rain, sip: cycle >= 86 && cycle < 103 };
 }
 
 function thor(c: PixelCanvas, x: number, floor: number, tick: number): void {
-  const cycle = tick % 90;
-  const raised = cycle >= 40 && cycle < 72;
-  const flutter = tick % 8 < 4 ? 0 : 1;
+  const { cycle, strike, rain } = thorStormBeat(tick);
+  const raised = cycle >= 34 && cycle < 65;
+  const lightning = strike >= 0 && strike < 4;
   const hx = x + 10;
   const hy = floor - 39;
-  if (raised) {
-    // A storm cloud gathers over the hammer.
-    const grow = Math.min(1, (cycle - 40) / 8);
-    for (let i = -2; i <= 2; i++) {
-      const r = Math.max(1, Math.round((5 - Math.abs(i)) * grow));
-      puff(c, hx + i * 6, Math.max(4, hy - 14) + (i % 2), r, P.S, P.a);
+  if (cycle >= 9 && cycle < 82) {
+    const coverage = Math.max(0, Math.min(1, (cycle - 9) / 21, (82 - cycle) / 17));
+    const top = Math.round((coverage - 1) * 24);
+    for (let i = 0, cx = c.width + 8; cx >= -12; i++, cx -= 15) {
+      puff(c, cx, top + (i * 7) % 5, 10 + (i * 5) % 6, lightning ? P.S : P.A, P.a);
+      puff(c, cx - 6, top + 7 + (i * 3) % 4, 6 + (i % 3), P.a, P.k);
     }
   }
+  if (rain > 0) {
+    const drops = Math.floor(Math.min(80, c.width / 4) * rain);
+    for (let i = 0; i < drops; i++) {
+      const x = ((i * 47 + tick * 2) % (c.width + 12)) - 6;
+      const y = 10 + (i * 17 + tick * 5) % 49;
+      const length = i % 3 === 0 ? 5 : 3;
+      c.line(x, y, x - 2, y + length, i % 3 === 0 ? P.s : P.S);
+    }
+    const roof = Math.floor(c.width / 2);
+    for (const edge of [roof - 32, roof + 30, x + 15]) {
+      const drip = (tick * 3 + edge) % 11;
+      c.line(edge, 52 + drip, edge - 1, 55 + drip, P.s);
+    }
+  }
+  if (lightning) {
+    const bolt = [[hx - 38, 4], [hx - 25, 7], [hx - 29, 12], [hx - 13, hy - 5], [hx - 16, hy + 1], [hx, hy + 3]];
+    for (let i = 1; i < bolt.length; i++) {
+      const [ax, ay] = bolt[i - 1];
+      const [bx, by] = bolt[i];
+      c.line(ax, ay + 1, bx, by + 1, P.c);
+      c.line(ax, ay, bx, by, P.w);
+    }
+    c.line(hx - 29, 12, hx - 43, 18, P.c);
+    c.line(hx - 43, 18, hx - 51, 17, P.c);
+    ring(c, hx, hy + 3, 8 + strike * 2, P.c, 4);
+  }
+  if (rain > 0) {
+    const flap = 5 + (tick % 4);
+    c.line(x - 11, floor - 21, x - 14 - flap, floor - 24, P.d);
+    c.line(x - 12, floor - 19, x - 17 - flap, floor - 20 + (tick % 3), P.r);
+  }
   stand(c, raised ? CAMEO_SPRITES.thorRaise : CAMEO_SPRITES.thor, x, floor);
-  c.rect(x - 15 - flutter, floor - 18, 2, 3, P.r);
   if (!raised) {
     // Twirling the hammer at his side.
     const a = tick * 0.7;
@@ -241,144 +367,231 @@ function thor(c: PixelCanvas, x: number, floor: number, tick: number): void {
     return;
   }
   hammer(c, hx, hy);
-  if (cycle >= 48 && cycle < 64) {
-    let bx = hx;
-    for (let y = Math.max(4, hy - 14) + 3; y < hy; y += 3) {
-      const nx = hx + (((y + tick) * 7) % 7) - 3;
-      c.line(bx, y, nx, Math.min(hy, y + 3), P.w);
-      c.line(bx + 1, y, nx + 1, Math.min(hy, y + 3), P.c);
-      bx = nx;
-    }
-    ring(c, hx, hy + 3, 8 + (cycle % 3), P.c, 3);
-  } else {
+  if (strike >= 4 && strike < 14) {
     spark(c, hx - 8, hy + 4, tick, P.c);
     spark(c, hx + 8, hy + 4, tick + 1, P.c);
   }
 }
 
-function strange(c: PixelCanvas, x: number, floor: number, tick: number, portal: boolean): void {
-  if (portal) {
-    const px = x - 36;
-    const py = floor - 18;
-    for (let a = 0; a < Math.PI * 2; a += 0.05) {
-      const wobble = 13 + ((Math.floor(a * 10) + tick) % 3 === 0 ? 1 : 0);
-      c.set(px + Math.cos(a) * wobble, py + Math.sin(a) * wobble, P.o);
-      if ((Math.floor(a * 20) + tick) % 2 === 0) c.set(px + Math.cos(a) * 11, py + Math.sin(a) * 11, P.y);
-    }
-    for (let i = 0; i < 4; i++) {
-      const a = tick * 0.25 + i * 1.6;
-      c.set(px + Math.cos(a) * 16, py + Math.sin(a) * 16, P.o);
+const STRANGE_FLOOR = 52;
+const STRANGE_LOOP = 118;
+
+function openAmount(cycle: number, start: number, full: number, close: number, gone: number): number {
+  if (cycle < start || cycle >= gone) return 0;
+  if (cycle < full) return (cycle - start) / (full - start);
+  if (cycle < close) return 1;
+  return (gone - cycle) / (gone - close);
+}
+
+function slingPortal(
+  c: PixelCanvas,
+  px: number,
+  py: number,
+  tick: number,
+  open: number,
+  layer: "back" | "front",
+): void {
+  if (open <= 0) return;
+  const radius = Math.max(2, Math.round((c.width < 420 ? 10 : 13) * open));
+  if (layer === "back") {
+    c.disc(px, py, Math.max(1, radius - 2), P.k);
+    c.disc(px, py, Math.max(1, radius - 4), P.m);
+    return;
+  }
+  for (let a = 0; a < Math.PI * 2; a += 0.08) {
+    const wobble = radius + ((Math.floor(a * 10) + tick) % 3 === 0 ? 1 : 0);
+    c.set(px + Math.cos(a) * wobble, py + Math.sin(a) * wobble, P.o);
+    if ((Math.floor(a * 18) + tick) % 2 === 0) {
+      c.set(px + Math.cos(a) * Math.max(1, radius - 2), py + Math.sin(a) * Math.max(1, radius - 2), P.y);
     }
   }
-  const hover = 3 + Math.round(Math.sin(tick / 8) * 2);
-  const casting = tick % 60 >= 20;
-  const feet = floor - hover;
-  for (let i = -2; i <= 2; i++) {
-    const lift = (tick + i * 3) % 4 < 2 ? 1 : 0;
-    puff(c, x + i * 3, feet - 1 - lift + Math.abs(i), 2, P.V, P.v);
-  }
-  stand(c, casting ? CAMEO_SPRITES.strangeCast : CAMEO_SPRITES.strange, x, feet);
-  if (casting) {
-    for (const s of [-1, 1]) {
-      const rx = x + s * 12;
-      const ry = feet - 19;
-      ring(c, rx, ry, 6, P.o);
-      ring(c, rx, ry, 4, P.y, 2);
-      ring(c, rx, ry, 2, P.Y);
-      for (let i = 0; i < 4; i++) {
-        const a = tick * 0.3 * s + i * 1.57;
-        c.set(rx + Math.cos(a) * 8, ry + Math.sin(a) * 8, P.o);
-      }
-    }
+  for (let i = 0; i < 4; i++) {
+    const a = tick * 0.25 + i * 1.6;
+    c.set(px + Math.cos(a) * (radius + 3), py + Math.sin(a) * (radius + 3), P.Y);
   }
 }
 
-function hulk(c: PixelCanvas, x: number, floor: number, tick: number): void {
-  const cycle = tick % 80;
-  if (cycle < 40) {
-    stand(c, CAMEO_SPRITES.hulk, x, floor + (cycle % 16 < 8 ? 0 : 1));
-  } else if (cycle < 54) {
-    const hop = Math.round(Math.sin(((cycle - 40) / 14) * Math.PI) * 10);
-    stand(c, CAMEO_SPRITES.hulkSmash, x, floor - hop);
-  } else if (cycle < 68) {
-    const t = cycle - 54;
-    const rise = Math.sin((t / 14) * Math.PI);
+export function strangeBeat(tick: number) {
+  const cycle = tick % STRANGE_LOOP;
+  return {
+    cycle,
+    loop: STRANGE_LOOP,
+    look: cycle >= 50 && cycle < 66,
+    away: cycle >= 30 && cycle < 42,
+  };
+}
+
+function strange(c: PixelCanvas, left: number, right: number, tick: number): void {
+  const { cycle } = strangeBeat(tick);
+  const gap = c.width < 420 ? 20 : 34;
+  const leftStand = left + 14;
+  const rightStand = Math.min(right - 6, c.width - gap - 16);
+  const leftPortal = leftStand - gap;
+  const rightPortal = rightStand + gap;
+  const portalY = STRANGE_FLOOR - 18;
+  const leftOpen = Math.max(
+    openAmount(cycle, 12, 20, 38, 46),
+    openAmount(cycle, 90, 96, 108, 116),
+  );
+  const rightOpen = openAmount(cycle, 34, 42, 86, 96);
+
+  slingPortal(c, leftPortal, portalY, tick, leftOpen, "back");
+  slingPortal(c, rightPortal, portalY, tick, rightOpen, "back");
+
+  let x = leftStand;
+  let visible = true;
+  let casting = cycle >= 12 && cycle < 22;
+  let walking = false;
+  if (cycle >= 22 && cycle < 30) {
+    const t = (cycle - 22) / 8;
+    x = Math.round(leftStand + (leftPortal - leftStand) * t);
+    walking = true;
+    casting = false;
+  } else if (cycle >= 30 && cycle < 42) {
+    visible = false;
+  } else if (cycle >= 42 && cycle < 50) {
+    const t = (cycle - 42) / 8;
+    x = Math.round(rightPortal + (rightStand - rightPortal) * t);
+    walking = true;
+  } else if (cycle >= 50 && cycle < 76) {
+    x = rightStand;
+    casting = cycle >= 66;
+  } else if (cycle >= 76 && cycle < 84) {
+    const t = (cycle - 76) / 8;
+    x = Math.round(rightStand + (rightPortal - rightStand) * t);
+    walking = true;
+    casting = false;
+  } else if (cycle >= 84 && cycle < 96) {
+    visible = false;
+  } else if (cycle >= 96 && cycle < 104) {
+    const t = (cycle - 96) / 8;
+    x = Math.round(leftPortal + (leftStand - leftPortal) * t);
+    walking = true;
+  }
+
+  if (visible) {
+    const hover = walking ? 1 : 3 + Math.round(Math.sin(tick / 8) * 2);
+    const feet = STRANGE_FLOOR - hover;
+    for (let i = -2; i <= 2; i++) {
+      const lift = (tick + i * 3) % 4 < 2 ? 1 : 0;
+      puff(c, x + i * 3, feet - 1 - lift + Math.abs(i), 2, P.V, P.v);
+    }
+    if (walking) {
+      const trail = cycle >= 42 && cycle < 50 ? 1 : cycle >= 76 && cycle < 84 ? -1 : cycle >= 96 ? -1 : 1;
+      c.line(x - trail * 10, feet - 16, x - trail * 16, feet - 12, P.d);
+      c.line(x - trail * 11, feet - 14, x - trail * 18, feet - 9, P.r);
+    }
+    stand(c, casting ? CAMEO_SPRITES.strangeCast : CAMEO_SPRITES.strange, x, feet);
+    if (casting) {
+      for (const s of [-1, 1]) {
+        const rx = x + s * 12;
+        const ry = feet - 19;
+        ring(c, rx, ry, 6, P.o);
+        ring(c, rx, ry, 4, P.y, 2);
+        ring(c, rx, ry, 2, P.Y);
+        for (let i = 0; i < 4; i++) {
+          const a = tick * 0.3 * s + i * 1.57;
+          c.set(rx + Math.cos(a) * 8, ry + Math.sin(a) * 8, P.o);
+        }
+      }
+    }
+  }
+
+  slingPortal(c, leftPortal, portalY, tick, leftOpen, "front");
+  slingPortal(c, rightPortal, portalY, tick, rightOpen, "front");
+}
+
+export function blogsBeat(width: number, left: number, right: number, tick: number) {
+  const impact = 34;
+  const waveStart = left + 13;
+  const travel = Math.max(15, Math.round((right - waveStart) / 11));
+  const pass = impact + travel;
+  const speed = (right - waveStart) / travel;
+  const edge = Math.max(waveStart, width - 1 - waveStart);
+  const rebuild = impact + Math.ceil(edge / speed) + CITY_FALL_TICKS + 12;
+  const loop = rebuild + 12;
+  const cycle = tick % loop;
+  return { cycle, impact, waveStart, speed, pass, rebuild, loop };
+}
+
+function hulkAndPanther(c: PixelCanvas, left: number, right: number, tick: number, reach: number): void {
+  const takeoff = 18;
+  const { cycle, impact, waveStart, speed, pass, rebuild, loop } = blogsBeat(c.width, left, right, tick);
+  const vaultStart = pass - 8;
+  const vaultEnd = pass + 8;
+  const age = cycle - impact;
+  const direction = Math.floor(tick / loop) % 2 === 0 ? 1 : -1;
+  const roofDrop = cycle >= rebuild ? Math.round(((loop - cycle) / (loop - rebuild)) ** 2 * 56) : 56;
+
+  if (age >= 0 && cycle < pass + 5) {
+    const x = Math.min(right + 19, Math.round(waveStart + age * speed));
+    // The wave drops to the hammock roof, then climbs onto Panther's ledge.
+    const ledge = Math.min(
+      60,
+      HULK_ROOF + (x - waveStart) * 0.5,
+      PANTHER_ROOF + Math.max(0, right - 30 - x) * 0.5,
+    );
+    const y = Math.round(Math.min(BLOGS_ROAD, ledge + Math.max(0, cycle - pass) * 3));
+    c.line(x - 16, y + 2, x + 2, y + 2, P.G);
+    c.line(x - 12, y, x + 4, y, P.l);
+    c.line(x - 7, y - 2, x - 2, y - 6, P.Y);
+    c.line(x - 2, y - 6, x + 3, y - 2, P.Y);
+    c.set(x - 15, y - 3, P.Y);
+    c.set(x + 7, y - 3 - (age % 3), P.D);
+  }
+
+  if (age >= 0 && age < 10) {
+    const rise = Math.sin((age / 10) * Math.PI);
     for (const side of [-1, 1]) {
-      for (let i = 0; i < 4; i++) {
-        const r = Math.max(1, Math.round((4 - i * 0.7) * rise));
-        puff(c, x + side * (17 + i * 2 + t * 0.4), floor - 3 - i * 5 * rise, r, P.D, P.E);
-      }
-      for (let i = 0; i < 3; i++) {
-        const dx = side * (18 + t * (1 + i * 0.5));
-        const dy = -rise * (10 + i * 4);
-        c.rect(x + dx, floor - 2 + dy, 2, 2, P.S);
-      }
+      puff(c, left + side * (16 + age), HULK_ROOF - 2 - rise * 4, Math.max(1, Math.round(4 * rise)), P.D, P.E);
+      c.set(left + side * (15 + age * 2), HULK_ROOF - 3 - rise * 10, P.Y);
     }
-    stand(c, CAMEO_SPRITES.hulkSlam, x + (cycle < 58 ? (tick % 2 ? 1 : -1) : 0), floor);
-  } else {
-    stand(c, CAMEO_SPRITES.hulk, x, floor);
   }
-}
+  const jumping = cycle >= takeoff && cycle < impact;
+  const braced = (cycle >= 12 && cycle < takeoff) || (age >= 0 && age < 8);
+  const hop = jumping ? Math.round(Math.sin(((cycle - takeoff) / (impact - takeoff)) * Math.PI) * 14) : 0;
+  const hulkDrop = Math.max(0, Math.min(1, age / 7));
+  const hulkGround = Math.min(BLOGS_ROAD, HULK_ROOF + roofDrop, HULK_ROOF + hulkDrop ** 2 * (BLOGS_ROAD - HULK_ROOF));
+  const hulkPose = jumping ? CAMEO_SPRITES.hulkSmash : braced ? CAMEO_SPRITES.hulkSlam : CAMEO_SPRITES.hulk;
+  stand(c, hulkPose, left, Math.round(hulkGround) - hop);
 
-function panther(c: PixelCanvas, x: number, floor: number, tick: number, reach: number): void {
-  const cycle = tick % 100;
-  const side = Math.floor(tick / 100) % 2 ? 1 : -1;
-  const from = x + side * reach;
-  const to = x - side * reach;
-  if (cycle < 30) {
-    stand(c, CAMEO_SPRITES.panther, from, floor);
-    if (cycle % 20 < 4) c.rect(from - 2, floor - 10, 4, 1, P.v);
-  } else if (cycle < 42) {
-    stand(c, CAMEO_SPRITES.pantherCrouch, from, floor);
-  } else if (cycle < 58) {
-    const t = (cycle - 42) / 16;
-    const px = from + (to - from) * t;
-    const lift = Math.round(Math.sin(t * Math.PI) * 14);
-    stand(c, CAMEO_SPRITES.pantherLeap, px, floor - lift);
-    c.set(px + side * 14, floor - lift - 10, P.v);
-    c.set(px + side * 17, floor - lift - 6, P.v);
-  } else if (cycle < 72) {
-    stand(c, CAMEO_SPRITES.pantherCrouch, to, floor);
-    const r = 6 + (cycle - 58);
-    for (let a = Math.PI; a <= Math.PI * 2; a += 0.15) c.set(to + Math.cos(a) * r, floor + Math.sin(a) * r * 0.6, P.v);
-  } else {
-    stand(c, CAMEO_SPRITES.panther, to, floor);
+  const vault = Math.max(0, Math.min(1, (cycle - vaultStart) / (vaultEnd - vaultStart)));
+  const x = right + direction * reach * (2 * vault - 1);
+  const pantherGround = Math.min(BLOGS_ROAD, PANTHER_ROOF + roofDrop, PANTHER_ROOF + vault * (BLOGS_ROAD - PANTHER_ROOF));
+  const y = Math.round(pantherGround - Math.sin(Math.PI * vault) * 23);
+  const airborne = cycle >= vaultStart && cycle < vaultEnd;
+  const crouching = (cycle >= vaultStart - 5 && cycle < vaultStart) || (cycle >= vaultEnd && cycle < vaultEnd + 5);
+  if (airborne) {
+    c.line(x - direction * 13, y - 10, x - direction * 19, y - 6, P.V);
+    c.set(x - direction * 22, y - 5, P.v);
+  }
+  stand(c, airborne ? CAMEO_SPRITES.pantherLeap : crouching ? CAMEO_SPRITES.pantherCrouch : CAMEO_SPRITES.panther, x, y);
+
+  if (age >= 0 && age < 12) {
+    const x = Math.max(6, left - 23);
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      c.sprite(HULK_SHOUT, x + dx, 6 + dy, { x: P.k }, 2);
+    }
+    c.sprite(HULK_SHOUT, x, 6, { x: P.Y }, 2);
   }
 }
 
 export function drawCameo(c: PixelCanvas, id: SceneId, ctx: CameoContext, tick: number): void {
   const spots = cameoSpots(ctx.width, ctx.cx);
-  if (!spots) {
-    // Narrow screens get one small cameo in the corner.
-    if (ctx.width < 180) return;
-    const x = 30;
-    if (id === "intro") ironMan(c, x, 28, tick, 4);
-    else if (id === "experience") {
-      const t = (tick % 60) / 60;
-      shield(c, Math.round(x + Math.sin(t * Math.PI * 2) * 10), 56 - Math.round(Math.abs(Math.sin(t * Math.PI * 2)) * 8), tick);
-    } else if (id === "live") thor(c, ctx.width - 34, 66, tick);
-    else if (id === "projects") strange(c, x, 66, tick, false);
-    else hulk(c, x, 66, tick);
-    return;
-  }
+  if (!spots) return;
   const { left, right } = spots;
+  const compact = ctx.width < 420;
 
   if (id === "intro") {
-    ironMan(c, left, 12, tick, 12);
-    // The tower's beacon and sign pulse.
-    if (tick % 20 < 10) c.rect(right - 1, 0, 2, 2, P.r);
-    const glow = Math.floor(tick / 3) % 12;
-    if (glow < SIGN.length) c.sprite([SIGN[glow]], right - 5, 22 + glow * 2, { c: P.w }, 2);
+    ironManAndTower(c, left, right, tick);
   } else if (id === "experience") {
-    captain(c, left, 50, tick, 40);
-    mjolnir(c, right, 44, tick);
+    captainAndMjolnir(c, left, right, tick);
   } else if (id === "live") {
-    thor(c, right, 56, tick);
+    thor(c, compact ? ctx.width - 34 : right, compact ? 66 : 56, tick);
   } else if (id === "projects") {
-    strange(c, left + 14, 52, tick, true);
+    strange(c, left, right, tick);
   } else {
-    hulk(c, left, 52, tick);
-    panther(c, right, 48, tick, 14);
+    hulkAndPanther(c, left, right, tick, compact ? 11 : 16);
   }
 }
 

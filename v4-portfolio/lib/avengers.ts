@@ -17,21 +17,22 @@ function done(g: Figure): string[] {
   return g.shade(TONES).rows();
 }
 
-function ironman(fire: boolean): string[] {
+function ironman(pose: "dock" | "flight" | "hover"): string[] {
   const g = new Figure(26, 30);
   const x = 13;
-  // Legs swept back in flight.
-  g.limb([[x - 2, 19], [x - 5, 23]], 2, "y");
-  g.limb([[x - 5, 23], [x - 8, 27]], 1.8, "r");
-  g.limb([[x + 2, 19], [x + 1, 24]], 2, "y");
-  g.limb([[x + 1, 24], [x - 1, 28]], 1.8, "r");
+  for (const side of [-1, 1]) {
+    const knee = pose === "dock" ? x + side * 4 : x - 2 + side * 3;
+    const boot = pose === "dock" ? x + side * 5 : x - 4 + side * 4;
+    g.limb([[x + side * 2, 19], [knee, 24]], 2, "y");
+    g.limb([[knee, 24], [boot, 28]], 1.8, "r");
+  }
   g.poly([[x - 5, 10], [x + 5, 10], [x + 3, 20], [x - 3, 20]], "r");
   g.rect(x - 2, 16, 5, 2, "y");
   g.rect(x - 1, 12, 3, 3, "c");
   g.set(x, 13, "w");
   g.limb([[x - 5, 12], [x - 8, 16]], 1.5, "y");
   g.limb([[x - 8, 16], [x - 9, 19]], 1.4, "r");
-  if (fire) {
+  if (pose === "hover") {
     g.limb([[x + 5, 12], [x + 8, 12]], 1.5, "y");
     g.limb([[x + 8, 12], [x + 11, 12]], 1.4, "r");
   } else {
@@ -56,7 +57,30 @@ function ironman(fire: boolean): string[] {
   return done(g);
 }
 
-function cap(throwing: boolean): string[] {
+function ironmanBank(): string[] {
+  const g = new Figure(32, 16);
+  g.limb([[19, 7], [24, 5], [29, 5]], 1.8, "r");
+  g.limb([[19, 10], [24, 11], [28, 9]], 1.9, "r");
+  g.limb([[19, 10], [23, 11]], 1.5, "y");
+  g.poly([[10, 5], [17, 5], [22, 8], [21, 11], [15, 12], [10, 10]], "r");
+  g.limb([[13, 8], [9, 11], [4, 10]], 1.4, "y");
+  g.oval(4, 10, 2, 1.4, "r");
+  g.set(3, 10, "c");
+  g.rect(14, 7, 3, 3, "c");
+  g.set(15, 8, "w");
+  g.stamp([
+    "..rrrr.",
+    ".ryyyyr",
+    "ryyyyyr",
+    "rwwyyyr",
+    "ryyyyrr",
+    ".yddrr.",
+    "..rrr..",
+  ], 5, 3);
+  return done(g);
+}
+
+function cap(pose: "idle" | "wind" | "throw"): string[] {
   const g = new Figure(24, 30);
   const x = 12;
   g.limb([[x - 2, 20], [x - 5, 24]], 1.9, "b");
@@ -71,9 +95,12 @@ function cap(throwing: boolean): string[] {
   g.rect(x - 4, 20, 9, 1, "W");
   g.limb([[x - 5, 12], [x - 8, 15]], 1.5, "b");
   g.limb([[x - 8, 15], [x - 9, 12]], 1.4, "r");
-  if (throwing) {
+  if (pose === "throw") {
     g.limb([[x + 5, 12], [x + 8, 11]], 1.5, "b");
     g.limb([[x + 8, 11], [x + 10, 11]], 1.4, "r");
+  } else if (pose === "wind") {
+    g.limb([[x + 5, 12], [x + 9, 9]], 1.5, "b");
+    g.limb([[x + 9, 9], [x + 7, 7]], 1.4, "r");
   } else {
     g.limb([[x + 5, 12], [x + 7, 16]], 1.5, "b");
     g.oval(x + 7, 17, 1.5, 1.5, "r");
@@ -194,36 +221,53 @@ function strange(cast: boolean): string[] {
   return done(g);
 }
 
-const PANTHER_HEAD = ["p......p", "pp....pp", "pppppppp", "pwwppwwp", "pppppppp", ".pppppp.", "..pppp.."];
+const PANTHER_HEAD = [
+  "A........A",
+  "aA......Aa",
+  "aaAAAAAAaa",
+  "aaAaaaaAaa",
+  "aswaaaawsa",
+  "kaAakkaAak",
+  ".AkkaakkA.",
+  "..AaaaaA..",
+  "...kkkk...",
+];
 
 function panther(pose: "stand" | "crouch" | "leap"): string[] {
-  const h = pose === "stand" ? 28 : 22;
-  const g = new Figure(26, h);
-  const x = 13;
-  const top = 1;
-  const hip = h - 9;
-  const wide = pose === "stand" ? 5 : 9;
-  g.limb([[x - 2, hip], [x - wide, h - 2]], 1.8, "p");
-  g.limb([[x + 2, hip], [x + wide, h - 2]], 1.8, "p");
-  g.poly([[x - 5, top + 7], [x + 5, top + 7], [x + 3, hip + 1], [x - 3, hip + 1]], "p");
-  for (let i = -3; i <= 3; i += 2) g.set(x + i, top + 8, "s");
-  g.rect(x - 1, top + 10, 1, 3, "v");
-  g.rect(x + 1, top + 10, 1, 3, "v");
+  const h = pose === "stand" ? 31 : 25;
+  const g = new Figure(30, h);
+  const x = 15;
+  const hip = h - 10;
+  const stride = pose === "stand" ? 6 : 10;
   for (const s of [-1, 1]) {
+    const knee: Point = [x + s * (stride - 1), hip + 4];
+    const foot: Point = [x + s * stride, h - 2 - (pose === "leap" && s === -1 ? 4 : 0)];
+    g.limb([[x + s * 3, hip], knee, foot], 2.2, "a");
+    g.rect(foot[0] - 2, foot[1], 5, 2, "a");
+    const elbow: Point = [x + s * 8, pose === "leap" ? 9 : 14];
     const hand: Point =
-      pose === "stand" ? [x + s * 8, top + 16] : pose === "crouch" ? [x + s * 11, h - 3] : [x + s * 11, top + 3];
-    g.limb([[x + s * 5, top + 9], hand], 1.4, "p");
-    g.oval(hand[0], hand[1], 1.3, 1.3, "s");
+      pose === "stand" ? [x + s * 9, 20] : pose === "crouch" ? [x + s * 11, h - 5] : [x + s * 11, 5];
+    g.limb([[x + s * 5, 10], elbow, hand], 2, "a");
+    g.set(hand[0] + s, hand[1] + 1, "w");
+    g.set(hand[0], hand[1] + 2, "s");
   }
-  g.stamp(PANTHER_HEAD, x - 4, top);
+  g.poly([[x - 6, 9], [x + 6, 9], [x + 4, hip], [x, hip + 3], [x - 4, hip]], "a");
+  g.stamp(PANTHER_HEAD, x - 5, 1);
+  g.stamp(["s.........s", ".s.......s.", "..ss...ss..", "...wsssw...", ".....w....."], x - 5, 9);
   return done(g);
 }
 
+const bankLeft = ironmanBank();
+
 export const CAMEO_SPRITES = {
-  ironman: ironman(false),
-  ironmanFire: ironman(true),
-  cap: cap(false),
-  capThrow: cap(true),
+  ironman: ironman("flight"),
+  ironmanDock: ironman("dock"),
+  ironmanHover: ironman("hover"),
+  ironmanBankLeft: bankLeft,
+  ironmanBankRight: bankLeft.map((row) => [...row].reverse().join("")),
+  cap: cap("idle"),
+  capWind: cap("wind"),
+  capThrow: cap("throw"),
   thor: thor(false),
   thorRaise: thor(true),
   hulk: hulk("idle"),

@@ -66,6 +66,67 @@ describe("skyline scenes", () => {
     }
   });
 
+  it("makes Spidey look up while Strange stands on the far roof", () => {
+    const sketching = render("projects", "dark", 320, 0);
+    const looking = render("projects", "dark", 320, 56);
+    expect(looking.data).not.toEqual(sketching.data);
+    const frame = createScene("projects", 320, "dark");
+    const idle = new PixelCanvas(320, SCENE_HEIGHT);
+    const look = new PixelCanvas(320, SCENE_HEIGHT);
+    const idleHero = frame.draw(idle, 0);
+    const lookHero = frame.draw(look, 56);
+    expect(lookHero).toEqual(idleHero);
+    const crop = (canvas: PixelCanvas, box: typeof idleHero): string => {
+      const bytes: number[] = [];
+      for (let y = box.y; y < box.y + box.height; y++) {
+        for (let x = box.x; x < box.x + box.width; x++) {
+          const i = (y * canvas.width + x) * 4;
+          bytes.push(canvas.data[i], canvas.data[i + 1], canvas.data[i + 2]);
+        }
+      }
+      return bytes.join(",");
+    };
+    expect(crop(look, lookHero)).not.toBe(crop(idle, idleHero));
+  });
+
+  it("collapses the Blogs skyline outwards from Hulk and restores it for the next loop", () => {
+    const width = 200;
+    for (const [mode, far, near] of [
+      ["light", [214, 194, 200], [138, 122, 136]],
+      ["dark", [46, 39, 56], [23, 21, 31]],
+    ] as const) {
+      const frame = createScene("blogs", width, mode);
+      const canvas = new PixelCanvas(width, SCENE_HEIGHT);
+      const rooftopPixels = (): number[][] => [[22, 53], [182, 49]].map(([x, y]) => {
+        const i = (y * width + x) * 4;
+        return Array.from(canvas.data.subarray(i, i + 3));
+      });
+      const buildings = (tick: number, start: number, end: number): number => {
+        frame.draw(canvas, tick);
+        let count = 0;
+        for (let y = 34; y < 52; y++) {
+          for (let x = start; x < end; x++) {
+            const i = (y * width + x) * 4;
+            if (far.every((channel, index) => canvas.data[i + index] === channel)) count++;
+          }
+        }
+        return count;
+      };
+      const left = buildings(0, 0, 65);
+      const right = buildings(0, 145, width);
+      expect(left).toBeGreaterThan(25);
+      expect(right).toBeGreaterThan(25);
+      expect(rooftopPixels()).toEqual([near, near]);
+      expect(buildings(45, 0, 65)).toBeLessThan(left / 2);
+      expect(buildings(45, 145, width)).toBeGreaterThan(right / 2);
+      expect(buildings(65, 0, width)).toBe(0);
+      for (const pixel of rooftopPixels()) expect(pixel).not.toEqual(near);
+      expect(buildings(86, 0, 65)).toBe(left);
+      expect(buildings(86, 145, width)).toBeGreaterThan(right / 2);
+      expect(rooftopPixels()).toEqual([near, near]);
+    }
+  });
+
   it("handles a narrow canvas", () => {
     expect(countRed(render("experience", "light", 120))).toBeGreaterThan(10);
   });

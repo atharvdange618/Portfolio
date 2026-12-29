@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { cameoSpots, introDialogue } from "@/lib/cameos";
 import { quipAt, quipDuration } from "@/lib/quips";
+import { useSceneFlow } from "@/lib/scene-flow";
 import { createScene, PixelCanvas, SCENE_HEIGHT, type HeroBox, type SceneId } from "@/lib/skyline";
 import { HeroQuip } from "./HeroQuip";
 import { playSound } from "@/lib/sound";
@@ -18,23 +20,6 @@ const sections: { id: SceneId; label: string }[] = [
 
 function serverTheme(): ThemeMode {
   return "dark";
-}
-
-// Matches the free-scrolling homepage layout in globals.css.
-const FLOW_QUERY = "(max-width: 48rem), (max-height: 40rem)";
-
-function subscribeFlow(onChange: () => void): () => void {
-  const query = window.matchMedia(FLOW_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-function isFlow(): boolean {
-  return window.matchMedia(FLOW_QUERY).matches;
-}
-
-function serverFlow(): boolean {
-  return false;
 }
 
 const ENTER_TICKS = 12;
@@ -65,6 +50,7 @@ function Skyline({ scene, hidden, inline = false, greet = true }: SkylineProps) 
   const lastScene = useRef<SceneId | null>(null);
   const anchorRef = useRef<HeroBox | null>(null);
   const [quip, setQuip] = useState<Quip | null>(null);
+  const [caption, setCaption] = useState<ReturnType<typeof introDialogue>>(null);
   const said = useRef<Partial<Record<SceneId, number>>>({});
   const mode = useSyncExternalStore(subscribeTheme, currentTheme, serverTheme);
   const current = quip?.scene === scene && !hidden && inView ? quip : null;
@@ -110,6 +96,7 @@ function Skyline({ scene, hidden, inline = false, greet = true }: SkylineProps) 
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let timer: ReturnType<typeof setInterval> | undefined;
+    let lastCaption: ReturnType<typeof introDialogue> | undefined;
     let tick = 0;
     let enter = lastScene.current && lastScene.current !== scene ? 0 : ENTER_TICKS;
     lastScene.current = scene;
@@ -125,10 +112,21 @@ function Skyline({ scene, hidden, inline = false, greet = true }: SkylineProps) 
       const { range } = frame;
       const sx = box.width / width;
       const sy = box.height / SCENE_HEIGHT;
+      if (scene === "intro") {
+        const spots = cameoSpots(width, Math.floor(width / 2));
+        if (spots) rootRef.current?.style.setProperty("--iron-man-x", `${spots.left * sx}px`);
+      }
       anchorRef.current = { x: range.x * sx, y: range.y * sy, width: range.width * sx, height: range.height * sy };
       const target = new PixelCanvas(width, SCENE_HEIGHT);
       const image = new ImageData(target.data, width, SCENE_HEIGHT);
       const paint = (): void => {
+        if (scene === "intro") {
+          const next = reduceMotion.matches ? null : introDialogue(width, tick);
+          if (next !== lastCaption) {
+            lastCaption = next;
+            setCaption(next);
+          }
+        }
         const hero = frame.draw(target, tick, {
           enter: reduceMotion.matches ? 1 : enter / ENTER_TICKS,
           action: actionRef.current,
@@ -188,7 +186,12 @@ function Skyline({ scene, hidden, inline = false, greet = true }: SkylineProps) 
           playSound("spidey");
         }}
       />
-      <HeroQuip text={current?.text ?? null} anchor={current?.anchor ?? null} />
+      <HeroQuip text={scene === "intro" && caption ? null : current?.text ?? null} anchor={current?.anchor ?? null} />
+      {scene === "intro" && !hidden && inView && caption && (
+        <p className="intro-caption" data-speaker={caption.speaker}>
+          <strong>{caption.speaker}</strong> {caption.text}
+        </p>
+      )}
     </div>
   );
 }
@@ -236,7 +239,7 @@ function useFooterInView(): boolean {
 export function HomeChrome() {
   const active = useActiveSection();
   const atFooter = useFooterInView();
-  const flow = useSyncExternalStore(subscribeFlow, isFlow, serverFlow);
+  const flow = useSceneFlow();
   const listRef = useRef<HTMLUListElement>(null);
   const [offset, setOffset] = useState(0);
 

@@ -39,6 +39,21 @@ const FACE = [
   "...ffffff...",
 ];
 
+const LOOK_FACE = [
+  "...hhhhhh...",
+  ".hhHHhhhhhh.",
+  "hhhhhhhhhhhh",
+  "hhhhfhhhhhhh",
+  "hhfkffffkfhh",
+  "hffffffffffh",
+  "hffffffffffh",
+  ".ffffffffff.",
+  ".ffffffffff.",
+  ".fffffFffff.",
+  "..ffffffff..",
+  "...ffffff...",
+];
+
 const BACK = [
   "...rrrrrr...",
   ".rrRRrrrrrr.",
@@ -252,6 +267,14 @@ export const SPRITES = {
       pad(g, 7, 12, 14, 11);
       g.oval(7, 16, 1.6, 1.6, "r");
       g.oval(21, 16, 1.6, 1.6, "r");
+    },
+  }),
+  sketchLook: seated({
+    head: LOOK_FACE,
+    left: [[5, 18], [8, 17]],
+    right: [[23, 18], [20, 17]],
+    extra: (g) => {
+      pad(g, 8, 18, 12, 7);
     },
   }),
   lost: seated({

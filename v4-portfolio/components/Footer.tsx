@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import type { ReactElement, ReactNode } from "react";
 import { FaEnvelope, FaGithub, FaLinkedin, FaXTwitter } from "react-icons/fa6";
@@ -80,7 +81,10 @@ export function Footer(): ReactElement {
         </div>
 
         <div className="footer-meta">
-          <span>© Atharv Dange</span>
+          <span className="footer-credit">
+            <Image src="/spider-a.png" width={26} height={28} alt="" />
+            © Atharv Dange
+          </span>
           {isHome ? (
             <a href="#intro" className="quiet-link">
               back to top <span aria-hidden="true">↑</span>

@@ -1,4 +1,4 @@
-import { cameoSpots, drawCameo, drawCameoBase } from "./cameos";
+import { BLOGS_ROAD, blogsBeat, cameoSpots, CITY_FALL_TICKS, drawCameo, drawCameoBase, introDialogue, strangeBeat, thorStormBeat } from "./cameos";
 import { LOOSE_MASK, SPRITES, WEB_X } from "./spidey";
 import type { ThemeMode } from "./theme";
 
@@ -318,25 +318,42 @@ export function createScene(id: SceneId, width: number, mode: ThemeMode): SceneF
   }
   base.disc(orbX, orbY, orbR, pal.orb);
 
-  for (const b of skyline(width, rand, 22, 48)) {
-    base.rect(b.x, b.top, b.w, h - b.top, pal.far);
-    if (rand() < 0.25) base.rect(b.x + Math.floor(b.w / 2), b.top - 6, 1, 6, pal.far);
+  const ruins = id === "blogs" ? new PixelCanvas(width, h) : null;
+  ruins?.data.set(base.data);
+  const city = ruins ? new PixelCanvas(width, h) : base;
+  const stage = ruins ? new PixelCanvas(width, h) : base;
+  const far = skyline(width, rand, 22, 48);
+  for (const b of far) {
+    city.rect(b.x, b.top, b.w, h - b.top, pal.far);
+    if (rand() < 0.25) city.rect(b.x + Math.floor(b.w / 2), b.top - 6, 1, 6, pal.far);
   }
 
   const near = skyline(width, rand, 40, 58);
-  base.rect(0, 58, width, h - 58, pal.near);
+  city.rect(0, 58, width, h - 58, pal.near);
   const windows: Array<[number, number]> = [];
   for (const b of near) {
-    base.rect(b.x, b.top, b.w, h - b.top, pal.near);
-    base.rect(b.x, b.top, b.w, 1, mix(pal.near, pal.bottom, 0.35));
+    city.rect(b.x, b.top, b.w, h - b.top, pal.near);
+    city.rect(b.x, b.top, b.w, 1, mix(pal.near, pal.bottom, 0.35));
     for (let wy = b.top + 4; wy < h - 18; wy += 4) {
       for (let wx = b.x + 2; wx < b.x + b.w - 2; wx += 3) {
         if (rand() < scene.lit) {
-          base.rect(wx, wy, 2, 2, pal.light);
+          city.rect(wx, wy, 2, 2, pal.light);
           windows.push([wx, wy]);
         }
       }
     }
+  }
+  if (ruins) {
+    for (let x = 0; x < width; x += 5) {
+      const top = 54 + ((x * 7 + scene.seed) % 10);
+      ruins.rect(x, top, 4, 68 - top, pal.far);
+      ruins.rect(x + 1, top + 2, 4, 68 - top, pal.near);
+    }
+    const road = mix(pal.near, pal.bottom, 0.28);
+    const stripe = mix(pal.near, pal.light, 0.47);
+    ruins.rect(0, BLOGS_ROAD, width, h - BLOGS_ROAD, road);
+    ruins.rect(0, BLOGS_ROAD, width, 1, pal.near);
+    for (let x = 5; x < width; x += 17) ruins.rect(x, BLOGS_ROAD + 2, 8, 1, stripe);
   }
 
   const cx = Math.floor(width / 2);
@@ -348,12 +365,12 @@ export function createScene(id: SceneId, width: number, mode: ThemeMode): SceneF
   let heroX = cx - Math.floor(sw / 2);
   let heroY = 0;
 
-  const tower = (x: number, top: number, w: number): void => {
-    base.rect(x, top, w, h - top, pal.near);
-    base.rect(x, top, w, 1, edge);
+  const tower = (x: number, top: number, w: number, target = base): void => {
+    target.rect(x, top, w, h - top, pal.near);
+    target.rect(x, top, w, 1, edge);
     for (let wy = top + 5; wy < h - 18; wy += 5) {
       for (let wx = x + 3; wx < x + w - 3; wx += 4) {
-        if (rand() < 0.4) base.rect(wx, wy, 2, 2, pal.light);
+        if (rand() < 0.4) target.rect(wx, wy, 2, 2, pal.light);
       }
     }
   };
@@ -361,11 +378,11 @@ export function createScene(id: SceneId, width: number, mode: ThemeMode): SceneF
   const hammock = Math.min(40, cx - 10);
   const roof = scene.pose === "sit" ? 44 : 52;
   const desk = 58;
-  const glowOf = (gx: number, gy: number, r: number, color: Rgb): void => {
+  const glowOf = (gx: number, gy: number, r: number, color: Rgb, target = base): void => {
     for (let y = -r; y <= r; y++) {
       for (let x = -r; x <= r; x++) {
         const d = Math.hypot(x, y);
-        if (d < r && (1 - d / r) * 0.8 > threshold(gx + x, gy + y)) base.set(gx + x, gy + y, color);
+        if (d < r && (1 - d / r) * 0.8 > threshold(gx + x, gy + y)) target.set(gx + x, gy + y, color);
       }
     }
   };
@@ -394,22 +411,22 @@ export function createScene(id: SceneId, width: number, mode: ThemeMode): SceneF
   } else if (scene.pose === "lounge") {
     // Two rooftop chimneys hold a web hammock.
     const roof = 60;
-    tower(cx - hammock - 8, roof, hammock * 2 + 16);
-    base.rect(cx - hammock - 10, roof, hammock * 2 + 20, 2, edge);
+    tower(cx - hammock - 8, roof, hammock * 2 + 16, city);
+    city.rect(cx - hammock - 10, roof, hammock * 2 + 20, 2, edge);
     const brick = mix(pal.near, pal.bottom, 0.3);
     for (const side of [-1, 1]) {
       const px = cx + side * hammock;
-      base.rect(px - 4, 22, 8, roof - 22, brick);
-      base.rect(px - 5, 20, 10, 3, edge);
-      for (let by = 27; by < roof; by += 5) base.rect(px - 4, by, 8, 1, pal.near);
+      stage.rect(px - 4, 22, 8, roof - 22, brick);
+      stage.rect(px - 5, 20, 10, 3, edge);
+      for (let by = 27; by < roof; by += 5) stage.rect(px - 4, by, 8, 1, pal.near);
     }
     const lamp = mix(pal.light, pal.bottom, 0.65);
     const lx = cx + hammock;
-    glowOf(lx, 14, 10, lamp);
-    base.rect(lx - 1, 16, 2, 4, brick);
-    base.disc(lx, 14, 3, pal.light);
-    base.rect(cx - 6, roof - 2, 12, 2, HERO.b);
-    base.rect(cx - 5, roof - 4, 10, 2, HERO.r);
+    glowOf(lx, 14, 10, lamp, stage);
+    stage.rect(lx - 1, 16, 2, 4, brick);
+    stage.disc(lx, 14, 3, pal.light);
+    city.rect(cx - 6, roof - 2, 12, 2, HERO.b);
+    city.rect(cx - 5, roof - 4, 10, 2, HERO.r);
     heroY = 22;
   } else if (scene.pose === "code") {
     // A rooftop desk with an old glowing computer.
@@ -472,7 +489,7 @@ export function createScene(id: SceneId, width: number, mode: ThemeMode): SceneF
   }
 
   const cameo = { width, cx, near: pal.near, light: pal.light };
-  drawCameoBase(base, id, cameo);
+  drawCameoBase(city, id, cameo);
   const spots = cameoSpots(width, cx);
 
   // Corner webs on both edges.
@@ -483,10 +500,23 @@ export function createScene(id: SceneId, width: number, mode: ThemeMode): SceneF
       const a = (i / 4) * (Math.PI / 2);
       return [ox + side * Math.cos(a) * r, Math.sin(a) * r];
     };
-    for (let i = 0; i <= 4; i++) base.line(ox, 0, ...at(i, 26), webColor);
+    for (let i = 0; i <= 4; i++) stage.line(ox, 0, ...at(i, 26), webColor);
     for (const r of [9, 16, 23]) {
-      for (let i = 0; i < 4; i++) base.line(...at(i, r), ...at(i + 1, r), webColor);
+      for (let i = 0; i < 4; i++) stage.line(...at(i, r), ...at(i + 1, r), webColor);
     }
+  }
+
+  const collapse = ruins && spots ? {
+    ruins: new Uint32Array(ruins.data.buffer),
+    city: new Uint32Array(city.data.buffer),
+    stage: new Uint32Array(stage.data.buffer),
+    spots,
+  } : null;
+  if (ruins) {
+    const pixels = new Uint32Array(base.data.buffer);
+    const buildings = new Uint32Array(city.data.buffer);
+    const foreground = new Uint32Array(stage.data.buffer);
+    for (let i = 0; i < pixels.length; i++) pixels[i] = foreground[i] || buildings[i] || pixels[i];
   }
 
   // Dissolve the bottom edge into the page.
@@ -504,17 +534,54 @@ export function createScene(id: SceneId, width: number, mode: ThemeMode): SceneF
   const bird = { w: mix(pal.web, pal.near, 0.35), k: pal.near };
   const neighbor = { h: HERO.h, f: HERO.f, g: hex("#4f8a6b") };
   const noteColor = mode === "dark" ? HERO.y : HERO.n;
+  const stormLight = mix(pal.light, hex("#9fe8ff"), 0.65);
   const plane = mix(pal.web, pal.top, 0.2);
+  const dust = mix(pal.far, pal.web, 0.33);
+  const debris = mix(pal.near, pal.light, 0.28);
 
   const draw = (target: PixelCanvas, tick: number, state: SceneState = {}): HeroBox => {
     const enter = state.enter ?? 1;
     const action = state.action ?? -1;
     target.data.set(base.data);
-    windows.forEach(([wx, wy], i) => {
-      if (Math.abs(wx - cx) < 120) return;
-      if (spots && (Math.abs(wx - spots.left) < 40 || Math.abs(wx - spots.right) < 40)) return;
-      if ((i * 7 + Math.floor(tick / 12)) % 23 === 0) target.rect(wx, wy, 2, 2, pal.near);
-    });
+    const beat = collapse && blogsBeat(width, collapse.spots.left, collapse.spots.right, tick);
+    if (collapse && beat && beat.cycle >= beat.impact) {
+      const output = new Uint32Array(target.data.buffer);
+      const age = beat.cycle - beat.impact;
+      const resetting = beat.cycle >= beat.rebuild;
+      for (let x = 0; x < width; x++) {
+        const chunk = x - (x % 5) + 2;
+        const arrival = Math.abs(chunk - beat.waveStart) / beat.speed;
+        const fall = resetting
+          ? (beat.loop - beat.cycle) / (beat.loop - beat.rebuild)
+          : (age - arrival) / CITY_FALL_TICKS;
+        if (fall <= 0) continue;
+        const drop = Math.round(Math.min(1, fall) ** 2 * 56);
+        for (let y = 16; y < fadeStart; y++) {
+          const i = y * width + x;
+          const falling = y - drop >= 16 ? collapse.city[(y - drop) * width + x] : 0;
+          output[i] = collapse.stage[i] || falling || collapse.ruins[i];
+        }
+      }
+      if (!resetting) {
+        for (const b of far) {
+          const x = b.x + b.w / 2;
+          const t = age - Math.floor(Math.abs(x - beat.waveStart) / beat.speed);
+          if (t < 0 || t >= 11) continue;
+          const side = x < beat.waveStart ? -1 : 1;
+          const fall = t * t * 0.34;
+          target.rect(x + side * t, b.top - 6 - t + fall, 3, 2, debris);
+          target.rect(x - side * (t + 4), b.top - t * 2 + fall, 2, 2, dust);
+          target.disc(x, 59 - t * 0.6, Math.max(2, 6 - Math.floor(t / 2)), dust);
+          target.disc(x + side * (4 + t), 63 - t * 0.7, 3, debris);
+        }
+      }
+    } else {
+      windows.forEach(([wx, wy], i) => {
+        if (Math.abs(wx - cx) < 120) return;
+        if (spots && (Math.abs(wx - spots.left) < 40 || Math.abs(wx - spots.right) < 40)) return;
+        if ((i * 7 + Math.floor(tick / 12)) % 23 === 0) target.rect(wx, wy, 2, 2, pal.near);
+      });
+    }
 
     // A plane crossing the sky.
     if (id !== "live" && id !== "experience") {
@@ -524,6 +591,14 @@ export function createScene(id: SceneId, width: number, mode: ThemeMode): SceneF
       if (tick % 8 < 4) target.set(px, 9, HERO.r);
     }
 
+    const storm = scene.pose === "chill" ? thorStormBeat(tick) : null;
+    if (storm && storm.strike >= 0 && storm.strike < 4) {
+      target.rect(cx - 39, 6, 78, 1, stormLight);
+      target.rect(cx + 38, 7, 2, 31, stormLight);
+      for (const [wx, wy] of windows) {
+        if (wx > cx + 42) target.rect(wx, wy, 2, 2, stormLight);
+      }
+    }
     drawCameo(target, id, cameo, tick);
 
     let pose: Pose = scene.pose;
@@ -533,7 +608,8 @@ export function createScene(id: SceneId, width: number, mode: ThemeMode): SceneF
     const clicked = action >= 0;
 
     if (scene.pose === "sit") {
-      pose = clicked || cycle > 64 ? "wave" : Math.floor(tick / 6) % 2 ? "kick" : "sit";
+      const replying = introDialogue(width, tick)?.speaker === "Spidey";
+      pose = clicked || replying || cycle > 64 ? "wave" : Math.floor(tick / 6) % 2 ? "kick" : "sit";
       const hop = tick % 40 < 3 ? 2 : 0;
       const flight = clicked ? Math.sin((action / 18) * Math.PI) : 0;
       target.sprite(PIGEON, cx - 40 - Math.round(flight * 10), roof - 8 - hop - Math.round(flight * 16), bird, 2);
@@ -556,18 +632,24 @@ export function createScene(id: SceneId, width: number, mode: ThemeMode): SceneF
         target.rect(crtX + 3 + indent, crtY + 3 + row * 2, Math.min(len, 18 - indent), 1, HERO.g);
       }
       if (clicked) target.rect(crtX + 2, crtY + 2, 20, 1, HERO.w);
-    } else if (scene.pose === "chill") {
-      pose = clicked || (cycle > 50 && cycle < 66) ? "sip" : "chill";
+    } else if (storm) {
+      pose = clicked || storm.sip ? "sip" : "chill";
       y = heroY - (Math.floor(tick / 4) % 2);
-      const notes = clicked ? 5 : 3;
-      for (let i = 0; i < notes; i++) {
-        const t = (tick + i * 13) % 40;
-        const nx = cx + 16 + Math.round(Math.sin(t / 5 + i) * 4) + i * 3;
-        const ny = 30 - Math.round(t * 0.7);
-        target.sprite(NOTE, nx, ny, { w: noteColor }, 1);
+      if (storm.cycle >= 24 && storm.cycle < 35) {
+        const shake = storm.cycle % 2 ? 1 : -1;
+        target.set(escapeX - 1 + shake, escapeY - 18, HERO.h);
+        target.set(escapeX + 1 + shake, escapeY - 19, HERO.h);
+      }
+      if (storm.sip || clicked) {
+        for (let i = 0; i < (clicked ? 5 : 3); i++) {
+          const t = (tick + i * 13) % 40;
+          const nx = cx + 16 + Math.round(Math.sin(t / 5 + i) * 4) + i * 3;
+          const ny = 30 - Math.round(t * 0.7);
+          target.sprite(NOTE, nx, ny, { w: noteColor }, 1);
+        }
       }
     } else {
-      pose = clicked ? "plan" : Math.floor(tick / 3) % 2 ? "sketching" : "sketch";
+      pose = clicked ? "plan" : strangeBeat(tick).look ? "sketchLook" : Math.floor(tick / 3) % 2 ? "sketching" : "sketch";
     }
 
     const ease = 1 - (1 - enter) ** 3;

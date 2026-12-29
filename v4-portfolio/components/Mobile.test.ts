@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { prerender } from "react-dom/static";
 import { describe, expect, it } from "vitest";
+import { FLOW_QUERY } from "../lib/scene-flow";
 import type { TocItem } from "../lib/utils";
 import { ArticleBody } from "./ArticleBody";
 
@@ -17,13 +18,12 @@ async function article(headings: TocItem[]): Promise<string> {
 describe("mobile layout", () => {
   it("scrolls the homepage freely on narrow and short screens", () => {
     const css = read("../app/globals.css");
-    const query = read("./HomeChrome.tsx").match(/FLOW_QUERY = "([^"]+)"/)?.[1];
-    expect(query).toBeDefined();
-    const start = css.indexOf(`@media ${query} {`);
+    const start = css.indexOf(`@media ${FLOW_QUERY} {`);
     expect(start).toBeGreaterThan(-1);
     const flow = css.slice(start, css.indexOf("\n}", start));
     expect(flow).toMatch(/scroll-snap-type: none/);
     expect(flow).toMatch(/\.home-art\.is-inline\s*\{[^}]*position: absolute/);
+    expect(flow).toContain("padding: calc(var(--inline-art-h) + 1.25rem) 0 3rem");
   });
 
   it("offers a reading bar with the sections on smaller screens", async () => {
@@ -43,8 +43,16 @@ describe("mobile layout", () => {
     expect(await article([])).not.toContain("Jump to section");
   });
 
-  it("gives the sound toggle a 44px tap target", () => {
+  it("clips sideways overflow from full-bleed art", () => {
     const css = read("../app/globals.css");
+    expect(css).toMatch(/html\s*\{[^}]*overflow-x: clip/);
+  });
+
+  it("gives section nav and footer links a 44px tap target", () => {
+    const css = read("../app/globals.css");
+    expect(css).toMatch(/\.section-nav a\s*\{[^}]*min-height: 44px/);
+    expect(css).toMatch(/\.section-nav a\s*\{[^}]*min-width: 44px/);
+    expect(css).toMatch(/\.footer-links a\s*\{[^}]*min-height: 44px/);
     expect(css).toMatch(/\.sound-toggle\s*\{[^}]*height: 44px/);
     expect(css).toMatch(/\.sound-toggle\s*\{[^}]*width: 44px/);
   });
